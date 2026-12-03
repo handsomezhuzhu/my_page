@@ -13,7 +13,7 @@ import { Footer } from "@/components/footer"
  */
 export function HomeShell() {
   return (
-    <main className="relative bg-background text-foreground">
+    <main id="top" className="relative bg-background text-foreground">
       <CosmosField />
 
       {/* 暗角，保证文字可读性 */}
@@ -32,7 +32,7 @@ export function HomeShell() {
         <MottoSection />
       </section>
 
-      <section data-stage="planet">
+      <section data-stage="planet" id="links">
         <NavigationLinks />
         <Footer />
       </section>

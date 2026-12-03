@@ -40,6 +40,7 @@ export function CosmosField() {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     const isMobile = window.matchMedia("(max-width: 768px), (pointer: coarse)").matches
     const cores = navigator.hardwareConcurrency || 4
+    const saveData = "connection" in navigator && Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData)
 
     /* ---------------- 程序 ---------------- */
 
@@ -81,7 +82,8 @@ export function CosmosField() {
 
     /* ---------------- 数据 ---------------- */
 
-    let total = isMobile ? (cores >= 6 ? 90_000 : 60_000) : cores >= 8 ? 220_000 : 140_000
+    let total = isMobile ? (cores >= 6 ? 92_000 : 58_000) : cores >= 8 ? 260_000 : 170_000
+    if (saveData || cores <= 2) total = Math.min(total, 42_000)
     if (reduced) total = Math.round(total * 0.5)
     const { data, count } = generateCosmos(total)
     let drawCount = count
@@ -166,8 +168,8 @@ export function CosmosField() {
       tilt.tx = 0
       tilt.ty = 0
     }
-    const onDown = (e: PointerEvent) => {
-      if (reduced || e.pointerType !== "mouse") return
+    const addRipple = (x: number, y: number) => {
+      if (reduced) return
       // 只占用已结束的空闲槽，绝不打断仍在扩散的波纹
       let slot = -1
       for (let i = 0; i < RIPPLES; i++) {
@@ -177,9 +179,13 @@ export function CosmosField() {
         }
       }
       if (slot < 0) return
-      ripples[slot * 3] = ((e.clientX / W) * 2 - 1) * aspect
-      ripples[slot * 3 + 1] = -((e.clientY / H) * 2 - 1)
+      ripples[slot * 3] = ((x / W) * 2 - 1) * aspect
+      ripples[slot * 3 + 1] = -((y / H) * 2 - 1)
       ripples[slot * 3 + 2] = 0
+    }
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return
+      addRipple(e.clientX, e.clientY)
     }
 
     // 触屏：横向拖动 = 旋转晃动（松手后弹性回摆），纵向保持原生滚动，不触发驱散
@@ -206,6 +212,7 @@ export function CosmosField() {
     }
     const onTouchEnd = () => {
       if (!touch.active) return
+      if (touch.axis === 0) addRipple(touch.x0, touch.y0)
       touch.active = false
       tilt.tx = 0
       tilt.ty = 0
@@ -222,6 +229,7 @@ export function CosmosField() {
     let frameEma = 16
     let frames = 0
     let lost = false
+    let pageVisible = !document.hidden
 
     const scrollProgress = () => {
       const y = window.scrollY
@@ -232,7 +240,7 @@ export function CosmosField() {
 
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame)
-      if (lost) return
+      if (lost || !pageVisible) return
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       time += dt * (reduced ? 0.35 : 1)
@@ -276,9 +284,13 @@ export function CosmosField() {
       // 叠加层中心随形态迁移
       const k1 = Math.min(1, Math.max(0, prog))
       const k2 = Math.min(1, Math.max(0, prog - 1))
+      // 第二章节是视觉高潮：吸积盘靠近视线时放大，离开后平滑归位。
+      const discIn = smoothstep((prog - 0.42) / 0.38)
+      const discOut = 1 - smoothstep((prog - 1.46) / 0.34)
+      const sceneScale = scale * (1 + 0.32 * discIn * discOut)
       const cx = (offG[0] * (1 - k1) + offD[0] * k1) * (1 - k2) + offP[0] * k2
       const cy = (offG[1] * (1 - k1) + offD[1] * k1) * (1 - k2) + offP[1] * k2
-      // 背景气辉：星系冷蓝 → 吸积盘暖 → 星球冷青
+      // 背景气辉保持深空蓝系，随章节改变明暗而不切换色相
       const tint = [
         0.018 + 0.03 * k1 * (1 - k2),
         0.03 + 0.008 * k1 * (1 - k2),
@@ -317,7 +329,7 @@ export function CosmosField() {
       gl.uniform1f(pu.uAspect, aspect)
       gl.uniform1f(pu.uViewH, canvas.height)
       gl.uniform1f(pu.uCam, cam)
-      gl.uniform1f(pu.uScale, scale)
+      gl.uniform1f(pu.uScale, sceneScale)
       gl.uniform2f(pu.uTilt, tilt.x + shake, tilt.y + shake * 0.6)
       gl.uniform3f(pu.uMouse, mouse.x, mouse.y, mouse.s)
       gl.uniform3fv(pu.uRipple, ripples)
@@ -325,7 +337,7 @@ export function CosmosField() {
       gl.uniform2f(pu.uOffD, offD[0], offD[1])
       gl.uniform2f(pu.uOffP, offP[0], offP[1])
       // 粒子总数变化时保持整体亮度一致
-      gl.uniform1f(pu.uGain, 0.78 * Math.sqrt(220_000 / drawCount) * (isMobile ? 1.15 : 1))
+      gl.uniform1f(pu.uGain, 0.9 * Math.sqrt(260_000 / drawCount) * (isMobile ? 1.12 : 1))
       gl.drawArrays(gl.POINTS, 0, drawCount)
 
       /* 开场叠加层 */
@@ -358,11 +370,16 @@ export function CosmosField() {
       e.preventDefault()
       lost = true
     }
+    const onVisibility = () => {
+      pageVisible = !document.hidden
+      last = performance.now()
+    }
 
     resize()
     // 字体与 Reveal 布局稳定后再测一次锚点
     const remeasure = window.setTimeout(measure, 600)
     window.addEventListener("resize", resize)
+    document.addEventListener("visibilitychange", onVisibility)
     window.addEventListener("pointermove", onMove, { passive: true })
     window.addEventListener("pointerdown", onDown, { passive: true })
     window.addEventListener("touchstart", onTouchStart, { passive: true })
@@ -377,6 +394,7 @@ export function CosmosField() {
       cancelAnimationFrame(raf)
       window.clearTimeout(remeasure)
       window.removeEventListener("resize", resize)
+      document.removeEventListener("visibilitychange", onVisibility)
       window.removeEventListener("pointermove", onMove)
       window.removeEventListener("pointerdown", onDown)
       window.removeEventListener("touchstart", onTouchStart)

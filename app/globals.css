@@ -4,7 +4,7 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: oklch(0.08 0.01 260);
+  --background: oklch(0.055 0.018 255);
   --foreground: oklch(0.95 0 0);
   --card: oklch(0.1 0.01 260);
   --card-foreground: oklch(0.95 0 0);
@@ -16,8 +16,9 @@
   --secondary-foreground: oklch(0.85 0 0);
   --muted: oklch(0.18 0.01 260);
   --muted-foreground: oklch(0.55 0 0);
-  /* 科技冷色强调，与粒子场的电光青同源 */
-  --accent: oklch(0.85 0.09 220);
+  /* 与星系粒子相同的冷蓝高光，避免青色跳出深空底色 */
+  --particle-blue: oklch(0.59 0.14 260);
+  --accent: var(--particle-blue);
   --accent-foreground: oklch(0.08 0.01 260);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.577 0.245 27.325);
@@ -144,13 +145,14 @@
   width: 44px;
   height: 44px;
   place-items: center;
-  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent);
   color: var(--muted-foreground);
   transition: color 400ms ease;
   -webkit-tap-highlight-color: transparent;
 }
 .scroll-cue a:hover {
   color: var(--foreground);
+  border-color: color-mix(in srgb, var(--foreground) 42%, transparent);
 }
 .scroll-cue a:focus-visible {
   outline: 1px solid color-mix(in srgb, var(--foreground) 55%, transparent);
@@ -179,6 +181,76 @@
     0 0 34px rgba(0, 0, 0, 0.7);
 }
 
+.site-header {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--background) 72%, transparent), transparent);
+  padding-top: max(1.25rem, env(safe-area-inset-top));
+}
+
+.status-led {
+  width: 5px;
+  height: 5px;
+  background: var(--accent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.hero-title {
+  white-space: nowrap;
+}
+
+.stage-nav {
+  position: fixed;
+  top: 50%;
+  right: 2.5rem;
+  z-index: 30;
+  transform: translateY(-50%);
+  flex-direction: column;
+}
+
+.stage-dot {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent);
+  border-radius: 0;
+  color: color-mix(in srgb, var(--foreground) 42%, transparent);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  transition: color 300ms ease, border-color 300ms ease, background 300ms ease, transform 300ms ease;
+}
+
+.stage-dot:hover,
+.stage-dot.is-active {
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  background: color-mix(in srgb, var(--foreground) 7%, transparent);
+  color: var(--accent);
+  transform: scale(1.08);
+}
+
+.section-kicker {
+  color: var(--particle-blue);
+}
+
+@media (max-width: 767px) {
+  .site-header {
+    padding-inline: 1.25rem;
+  }
+
+  .hero-title {
+    font-size: clamp(2.9rem, 12.5vw, 6rem);
+  }
+
+  .link-row a {
+    min-height: 4.5rem;
+  }
+}
+
+@media (hover: hover) {
+  .link-row a:hover .link-index {
+    color: var(--accent);
+  }
+}
+
 /* ========== 胶片噪点 ========== */
 .noise {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -188,6 +260,10 @@
 @media (prefers-reduced-motion: reduce) {
   .scroll-cue a,
   .scroll-cue svg {
+    transition: none;
+  }
+
+  .stage-dot {
     transition: none;
   }
 }

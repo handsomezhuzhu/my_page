@@ -5,6 +5,7 @@ import { useEffect, useState } from "react"
 export function SiteHeader() {
   const [time, setTime] = useState("")
   const [offset, setOffset] = useState("UTC+8")
+  const [active, setActive] = useState("galaxy")
 
   useEffect(() => {
     const update = () => {
@@ -27,11 +28,25 @@ export function SiteHeader() {
     }
     update()
     const id = setInterval(update, 1000)
-    return () => clearInterval(id)
+    const stages = Array.from(document.querySelectorAll<HTMLElement>("[data-stage]"))
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
+        if (visible) setActive(visible.target.getAttribute("data-stage") ?? "galaxy")
+      },
+      { threshold: [0.25, 0.55, 0.8] },
+    )
+    stages.forEach((stage) => observer.observe(stage))
+    return () => {
+      clearInterval(id)
+      observer.disconnect()
+    }
   }, [])
 
   return (
-    <header className="fixed inset-x-0 top-0 z-20 flex items-center justify-between px-6 py-5 md:px-10">
+    <header className="site-header fixed inset-x-0 top-0 z-20 flex items-center justify-between px-6 py-5 md:px-10">
       <a href={`${process.env.NEXT_PUBLIC_BASEPATH ?? ""}/`} className="group flex items-center gap-3">
         <span className="flex h-6 w-6 items-center justify-center border border-foreground/50 text-[11px] font-medium leading-none text-foreground/90 transition-colors group-hover:border-foreground">
           S
@@ -40,6 +55,20 @@ export function SiteHeader() {
           Simon
         </span>
       </a>
+
+      <nav className="stage-nav hidden items-center gap-1.5 md:flex" aria-label="页面章节">
+        {["galaxy", "disc", "planet"].map((stage, index) => (
+          <a
+            key={stage}
+            href={stage === "galaxy" ? "#top" : stage === "disc" ? "#motto" : "#links"}
+            aria-label={`前往第 ${index + 1} 节`}
+            aria-current={active === stage ? "step" : undefined}
+            className={`stage-dot ${active === stage ? "is-active" : ""}`}
+          >
+            <span>{String(index + 1).padStart(2, "0")}</span>
+          </a>
+        ))}
+      </nav>
 
       <div className="flex items-center gap-3 font-mono text-[10px] tracking-[0.25em] text-muted-foreground/70 uppercase">
         <span className="hidden sm:inline">Personal&nbsp;Homepage</span>

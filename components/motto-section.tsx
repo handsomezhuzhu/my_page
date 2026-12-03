@@ -2,15 +2,15 @@ import { Reveal } from "@/components/reveal"
 
 export function MottoSection() {
   return (
-    <div className="relative z-10 flex min-h-svh flex-col items-center justify-center px-6 text-center">
+    <div className="relative z-10 flex min-h-svh flex-col items-center justify-center px-6 py-24 text-center">
       <Reveal>
-        <p className="mb-10 font-mono text-[10px] tracking-[0.4em] text-muted-foreground/70 uppercase">
-          Motto&nbsp;&nbsp;/&nbsp;&nbsp;座右铭
+        <p className="section-kicker mb-10 font-mono text-[10px] tracking-[0.28em] text-muted-foreground/70 uppercase">
+          02&nbsp;&nbsp;/&nbsp;&nbsp;Motto
         </p>
       </Reveal>
 
       <Reveal delay={150}>
-        <blockquote className="on-particles">
+        <blockquote className="on-particles max-w-3xl">
           <p className="font-serif text-3xl font-light leading-snug tracking-[0.12em] text-foreground/90 md:text-5xl md:leading-snug">
             同是天涯沦落人
           </p>

@@ -16,9 +16,8 @@ export function NavigationLinks() {
       <div className="w-full max-w-2xl">
         <Reveal>
           <div className="mb-10 flex items-end justify-between gap-6">
-            <h2 className="flex items-center gap-4 font-mono text-[10px] tracking-[0.4em] text-muted-foreground/80 uppercase">
-              <span className="h-px w-10 bg-foreground/30" />
-              Links&nbsp;&nbsp;/&nbsp;&nbsp;链接
+            <h2 className="flex items-center gap-4 font-mono text-[10px] tracking-[0.28em] text-muted-foreground/80 uppercase">
+              03&nbsp;&nbsp;/&nbsp;&nbsp;Selected links
             </h2>
             <span className="font-mono text-[10px] tracking-[0.3em] text-muted-foreground/50">
               ({String(links.length).padStart(2, "0")})
@@ -29,7 +28,7 @@ export function NavigationLinks() {
         <ul>
           {links.map((link, index) => (
             <Reveal key={link.name} delay={120 + index * 70}>
-              <li>
+              <li className="link-row">
                 <a
                   href={link.href}
                   target={link.href.startsWith("mailto:") ? undefined : "_blank"}
@@ -40,12 +39,12 @@ export function NavigationLinks() {
                     {String(index + 1).padStart(2, "0")}
                   </span>
 
-                  <span className="font-serif text-2xl font-light tracking-[0.06em] text-foreground/85 transition-all duration-500 group-hover:translate-x-2 group-hover:text-foreground md:text-3xl">
+                    <span className="font-serif text-2xl font-light tracking-[0.02em] text-foreground/85 transition-all duration-500 group-hover:translate-x-2 group-hover:text-foreground md:text-3xl">
                     {link.name}
                   </span>
 
                   {link.isNew ? (
-                    <span className="inline-flex items-center self-center border border-[#68e3ff]/40 px-1.5 py-0.5 font-mono text-[9px] tracking-[0.2em] text-[#68e3ff] uppercase">
+                    <span className="inline-flex items-center self-center border border-accent/40 px-1.5 py-0.5 font-mono text-[9px] tracking-[0.2em] text-accent uppercase">
                       New
                     </span>
                   ) : null}
