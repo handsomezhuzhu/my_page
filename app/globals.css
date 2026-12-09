@@ -179,6 +179,16 @@
     0 0 34px rgba(0, 0, 0, 0.7);
 }
 
+/* 首屏 HTML 在 React 接管前已经可绘制，初始帧必须与入场起点一致。 */
+@media (prefers-reduced-motion: no-preference) {
+  :is(header, [data-stage="galaxy"]) .text-reveal[data-phase="ready"]:not(:focus-within) > .text-reveal-content {
+    opacity: 0;
+    transform: translateY(34px) skewY(2deg);
+    filter: blur(6px);
+    pointer-events: none;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .text-reveal-content {
     transition: opacity 360ms ease, transform 540ms cubic-bezier(.2,.76,.18,1), filter 430ms ease;

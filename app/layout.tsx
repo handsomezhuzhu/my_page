@@ -31,6 +31,7 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${notoSerifSC.variable} font-serif antialiased`}
       >
+        <noscript><style>{'.text-reveal[data-phase="ready"] > .text-reveal-content { opacity: 1 !important; transform: none !important; filter: none !important; pointer-events: auto !important; }'}</style></noscript>
         {children}
         <Analytics />
       </body>
