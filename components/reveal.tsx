@@ -25,7 +25,7 @@ export function Reveal({ children, className = "", delay = 0, trackHero = false,
     setPhase("below")
     const observer = new IntersectionObserver(([entry]) => {
       setPhase(entry.isIntersecting ? "in" : entry.boundingClientRect.bottom < window.innerHeight / 2 ? "above" : "below")
-    }, { rootMargin: edge ? "-9% 0px 0px" : "-9% 0px -7%" })
+    }, { rootMargin: edge ? "-9% 0px 0px" : "-17% 0px -17%" })
     observer.observe(target)
     return () => observer.disconnect()
   }, [trackHero, edge])

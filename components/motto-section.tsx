@@ -1,5 +1,11 @@
 import { Reveal } from "@/components/reveal"
 
+import type { CSSProperties } from "react"
+
+function InkLine({ text, start }: { text: string; start: number }) {
+  return <><span className="sr-only">{text}</span><span aria-hidden="true">{Array.from(text, (char, index) => <span key={index} className="poem-glyph" style={{ "--beat": start + index } as CSSProperties}>{char}</span>)}</span></>
+}
+
 export function MottoSection() {
   return (
     <div className="relative z-10 flex min-h-svh flex-col items-center justify-center px-6 text-center">
@@ -12,10 +18,10 @@ export function MottoSection() {
       <Reveal delay={150}>
         <blockquote className="on-particles">
           <p className="font-serif text-3xl font-light leading-snug tracking-[0.12em] text-foreground/90 md:text-5xl md:leading-snug">
-            同是天涯沦落人
+            <InkLine text="同是天涯沦落人" start={0} />
           </p>
           <p className="mt-4 font-serif text-3xl font-light leading-snug tracking-[0.12em] text-foreground/90 md:mt-6 md:text-5xl md:leading-snug">
-            相逢何必曾相识
+            <InkLine text="相逢何必曾相识" start={5} />
           </p>
         </blockquote>
       </Reveal>

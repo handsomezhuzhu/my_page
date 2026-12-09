@@ -194,10 +194,21 @@
     transform: translate3d(0, -15px, 0) skewX(3deg);
   }
   .text-reveal[data-phase="in"] > .text-reveal-content {
-    transition-duration: 660ms, 800ms, 620ms;
-    transition-delay: var(--reveal-delay);
+    animation: type-arrive 960ms cubic-bezier(.18,.64,.22,1) var(--reveal-delay) backwards;
   }
-  .text-reveal:focus-within > .text-reveal-content { transition: none; }
+  @keyframes type-arrive {
+    from { opacity: 0; transform: translateY(34px) skewY(2deg); filter: blur(6px); }
+    to { opacity: 1; transform: none; filter: none; }
+  }
+  .poem-glyph { display: inline-block; transition: opacity 320ms, transform 420ms; }
+  [data-phase="in"] .poem-glyph { animation: ink-arrive 850ms cubic-bezier(.16,.75,.2,1) calc(90ms + var(--beat) * 90ms) backwards; }
+  [data-phase="above"] .poem-glyph, [data-phase="below"] .poem-glyph { opacity: 0; transform: translateY(-.45em); }
+  @keyframes ink-arrive {
+    from { opacity: 0; transform: translateY(.8em) rotate(8deg); }
+    45% { color: var(--accent); }
+    to { opacity: 1; transform: none; }
+  }
+  .text-reveal:focus-within > .text-reveal-content { transition: none; animation: none; }
 }
 
 /* ========== 胶片噪点 ========== */
