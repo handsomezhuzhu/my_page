@@ -135,8 +135,8 @@ export function CosmosField() {
       scale = portrait ? Math.max(0.5, aspect * 1.1) : 1
       offG[0] = portrait ? 0.12 : 0.36
       offG[1] = portrait ? 0.24 : 0.18
-      offD[0] = portrait ? 0.16 : 0.44
-      offD[1] = portrait ? -0.36 : -0.22
+      offD[0] = 0
+      offD[1] = portrait ? -0.68 : -0.85
       offP[0] = portrait ? 0.16 : 0.59
       offP[1] = portrait ? 0.32 : 0
       measure()

@@ -55,56 +55,19 @@ void galaxy(float burst, out vec3 p, out vec3 col, out float br) {
   br = fract(aG.w);
 }
 
-/* ---------- D：黑洞吸积盘 ---------- */
-void disc(out vec3 p, out vec3 col, out float br, out float vis) {
-  float kind = floor(aD.w);
-  float b = fract(aD.w);
-  float r = aD.x;
-  mat3 T = rotZ(-0.32) * rotX(0.24);
-  vec3 hot = vec3(1.0, 0.95, 0.86);
-  vec3 warm = vec3(1.0, 0.6, 0.26);
-  vis = 1.0;
-
-  if (kind > 3.5) {
-    float side = aD.z < 0.0 ? -1.0 : 1.0;
-    float height = 0.43 + (r - 0.6) * 0.88;
-    float phase = aD.y + height * 3.8 - uTime * 0.32;
-    float width = 0.028 + height * height * 0.063;
-    p = T * vec3(width * cos(phase) + 0.065 * sin(height * 2.7) * side, side * height, width * sin(phase));
-    br = (0.45 + aS.x * 0.55) * exp(-height * 0.85);
-    col = mix(hot, warm, smoothstep(0.43, 1.7, height));
-  } else if (kind < 0.5) {
-    // 开普勒转速：内圈快、外圈慢
-    float w = 0.55 * pow(r, -1.5);
-    float a = aD.y - uTime * w;
-    p = T * vec3(r * cos(a), aD.z, r * sin(a));
-    vec3 v = T * vec3(sin(a), 0.0, -cos(a));
-    // 相对论性多普勒增亮：朝向相机运动的一侧更亮
-    br = b * (1.0 - 0.55 * v.z);
-    col = mix(hot, warm, smoothstep(0.5, 1.6, r));
-  } else if (kind < 1.5) {
-    float a = aD.y + uTime * 0.12;
-    p = vec3(r * cos(a), r * sin(a) * 0.94, 0.0);
-    br = b * (1.0 + 0.75 * cos(a));
-    col = mix(hot, warm, smoothstep(0.45, 0.8, r));
-  } else if (kind < 2.5) {
-    float f = fract(uTime * 0.08 + aS.x);
-    float rr = mix(2.6, 0.46, f * f);
-    float a = aD.y - f * 7.0 - uTime * 0.15;
-    p = T * vec3(rr * cos(a), aD.z * (1.0 - f), rr * sin(a));
-    br = b * smoothstep(0.0, 0.15, f) * (1.0 - smoothstep(0.85, 1.0, f)) * (0.35 + f);
-    col = mix(hot, warm, 1.0 - f);
-  } else {
-    p = vec3(r * cos(aD.y), r * sin(aD.y), 0.0);
-    br = b * (1.0 + 0.5 * cos(aD.y));
-    col = hot;
-  }
-
-  // 压暗高亮区，避免盖住叠在上面的文字：越靠近中心压得越多
-  br *= 0.55 * mix(0.6, 1.0, smoothstep(0.45, 1.4, length(p.xy)));
-
-  // 事件视界：位于黑洞后方、落在阴影圆内的粒子被吞没
-  if (p.z > 0.0) vis = smoothstep(0.36, 0.41, length(p.xy));
+/* ---------- D：浔阳江潮 ---------- */
+void river(out vec3 p, out vec3 col, out float br) {
+  float x = aD.x;
+  float depth = aD.y;
+  float t = uTime * 0.19;
+  float phase = x * 1.35 + depth * 7.3 + 0.72 * sin(x * 0.76 - depth * 3.4) - t;
+  float crest = pow(0.5 + 0.5 * sin(phase), 3.0);
+  float swell = 0.24 * sin(x * 0.83 + depth * 4.1 + t * 0.43);
+  p = vec3(x + 0.12 * cos(phase), swell + 0.61 * crest + depth * 0.78 + aD.z,
+           mix(-0.88, 1.38, depth));
+  float glint = smoothstep(0.55, 0.98, crest);
+  col = mix(vec3(0.13, 0.45, 0.52), vec3(0.70, 0.96, 0.91), glint);
+  br = aD.w * (0.38 + 1.65 * glint) * mix(1.1, 0.40, depth);
 }
 
 /* ---------- P：星球 ---------- */
@@ -180,8 +143,8 @@ void main() {
 
     vec3 pG; vec3 cG; float bG;
     galaxy(burst, pG, cG, bG);
-    vec3 pD; vec3 cD; float bD; float vD;
-    disc(pD, cD, bD, vD);
+    vec3 pD; vec3 cD; float bD;
+    river(pD, cD, bD);
     vec3 pP; vec3 cP; float bP; float vP;
     planet(pP, cP, bP, vP);
 
@@ -193,7 +156,7 @@ void main() {
 
     pos = mix(mix(pG, pD, k1), pP, k2);
     col = mix(mix(cG, cD, k1), cP, k2);
-    br = mix(mix(bG, bD * vD, k1), bP * vP, k2);
+    br = mix(mix(bG, bD, k1), bP * vP, k2);
     // 屏幕偏移用统一进度插值，避免不同粒子各自错位导致整团被横向抹开
     float g1 = smoothstep(0.0, 1.0, clamp(uProg, 0.0, 1.0));
     float g2 = smoothstep(0.0, 1.0, clamp(uProg - 1.0, 0.0, 1.0));
