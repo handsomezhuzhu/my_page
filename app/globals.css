@@ -210,13 +210,19 @@
     from { opacity: 0; transform: translateY(34px) skewY(2deg); filter: blur(6px); }
     to { opacity: 1; transform: none; filter: none; }
   }
-  .poem-glyph { display: inline-block; transition: opacity 320ms, transform 420ms; }
-  [data-phase="in"] .poem-glyph { animation: ink-arrive 850ms cubic-bezier(.16,.75,.2,1) calc(90ms + var(--beat) * 90ms) backwards; }
-  [data-phase="above"] .poem-glyph, [data-phase="below"] .poem-glyph { opacity: 0; transform: translateY(-.45em); }
-  @keyframes ink-arrive {
-    from { opacity: 0; transform: translateY(.8em) rotate(8deg); }
-    45% { color: var(--accent); }
-    to { opacity: 1; transform: none; }
+  #motto { min-height: 160svh; }
+  .motto-frame { position: sticky; top: 0; }
+  .poem-glyph {
+    --ink: clamp(0, (var(--progress, 1) * 16 - var(--beat)) / 3, 1);
+    display: inline-block;
+    opacity: var(--ink);
+    transform: translateY(calc((1 - var(--ink)) * .65em));
+  }
+  [data-scrub]:not([data-scrub="poem"]):not(:focus-within) {
+    opacity: var(--progress, 1);
+  }
+  [data-scrub]:not([data-scrub="poem"]):not(:focus-within) > * {
+    translate: 0 calc((1 - var(--progress, 1)) * 24px);
   }
   .text-reveal:focus-within > .text-reveal-content { transition: none; animation: none; }
 }

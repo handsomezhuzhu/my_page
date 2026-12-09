@@ -1,3 +1,4 @@
+import { ScrollScenes } from "@/components/scroll-scenes"
 import { CosmosField } from "@/components/cosmos-field"
 import { SiteHeader } from "@/components/site-header"
 import { HeroSection } from "@/components/hero-section"
@@ -28,6 +29,7 @@ export function HomeShell() {
         <HeroSection />
       </section>
 
+      <ScrollScenes>
       <section data-stage="disc" id="motto">
         <MottoSection />
       </section>
@@ -36,6 +38,7 @@ export function HomeShell() {
         <NavigationLinks />
         <Footer />
       </section>
+      </ScrollScenes>
     </main>
   )
 }
