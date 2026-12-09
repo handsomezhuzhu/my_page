@@ -12,6 +12,8 @@ const notoSerifSC = Noto_Serif_SC({
   variable: "--font-noto-serif",
 })
 
+export const viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" } as const
+
 export const metadata: Metadata = {
   title: "SIMON ZHU",
   description: "同是天涯沦落人，相逢何必曾相识",

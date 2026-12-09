@@ -249,6 +249,32 @@ html:has([data-intro="waiting"]) { overflow: hidden; }
   }
 }
 
+@media (max-width: 767px), (pointer: coarse) and (max-height: 540px) {
+  .scene-content { --gutter: clamp(1rem, 5vw, 2rem); }
+  .scene-content :is(header, [data-stage] > div, footer) {
+    padding-left: max(var(--gutter), env(safe-area-inset-left));
+    padding-right: max(var(--gutter), env(safe-area-inset-right));
+  }
+  .scene-content header { padding-top: max(.5rem, env(safe-area-inset-top)); padding-bottom: .5rem; }
+  .scene-content header a { min-height: 44px; }
+  .particle-track { width: clamp(9rem, 48vw, 13rem); }
+  [data-stage="galaxy"] h1 { font-size: clamp(2.5rem, 13vw, 4.75rem); }
+  [data-stage="galaxy"] .on-particles { translate: 0 8svh; }
+  [data-scrub="poem"] > p { font-size: min(10.6vw, 9svh, 3.75rem); letter-spacing: .06em; white-space: nowrap; }
+  [data-stage="planet"] > div { padding-block: clamp(3rem, 8svh, 5rem); }
+  [data-scrub="link"] a { gap: clamp(.5rem, 2.8vw, 1rem); align-items: center; min-height: 56px; padding-block: .85rem; }
+  [data-scrub="link"] .ml-auto { gap: .5rem; }
+  [data-scrub="link"] .ml-auto > span:first-child { letter-spacing: .04em; color: var(--muted-foreground); }
+  .scene-content footer { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+  footer .flex-wrap { flex-direction: column; align-items: flex-start; gap: 0; }
+  footer .flex-wrap > span { display: none; }
+  footer a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  [data-stage="galaxy"] > div { padding-block: 4rem; }
+  [data-stage="galaxy"] .on-particles { translate: none; }
+}
+
 /* ========== 胶片噪点 ========== */
 .noise {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
