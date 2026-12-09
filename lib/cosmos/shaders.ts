@@ -60,14 +60,22 @@ void disc(out vec3 p, out vec3 col, out float br, out float vis) {
   float kind = floor(aD.w);
   float b = fract(aD.w);
   float r = aD.x;
-  mat3 T = rotZ(0.07) * rotX(0.17);
+  mat3 T = rotZ(-0.32) * rotX(0.24);
   vec3 hot = vec3(1.0, 0.95, 0.86);
   vec3 warm = vec3(1.0, 0.6, 0.26);
   vis = 1.0;
 
-  if (kind < 0.5 || kind > 3.5) {
+  if (kind > 3.5) {
+    float side = aD.z < 0.0 ? -1.0 : 1.0;
+    float height = 0.43 + (r - 0.6) * 0.88;
+    float phase = aD.y + height * 3.8 - uTime * 0.32;
+    float width = 0.028 + height * height * 0.063;
+    p = T * vec3(width * cos(phase) + 0.065 * sin(height * 2.7) * side, side * height, width * sin(phase));
+    br = (0.45 + aS.x * 0.55) * exp(-height * 0.85);
+    col = mix(hot, warm, smoothstep(0.43, 1.7, height));
+  } else if (kind < 0.5) {
     // 开普勒转速：内圈快、外圈慢
-    float w = kind > 3.5 ? 0.08 : 0.55 * pow(r, -1.5);
+    float w = 0.55 * pow(r, -1.5);
     float a = aD.y - uTime * w;
     p = T * vec3(r * cos(a), aD.z, r * sin(a));
     vec3 v = T * vec3(sin(a), 0.0, -cos(a));
@@ -107,7 +115,7 @@ float occluded(vec3 p) {
 void planet(out vec3 p, out vec3 col, out float br, out float vis) {
   float kind = floor(aP.w);
   float b = fract(aP.w);
-  mat3 axis = rotX(0.34) * rotZ(0.42);
+  mat3 axis = rotZ(0.52) * rotX(0.52);
   vec3 L = normalize(vec3(-0.8, 0.38, -0.48));
   vis = 1.0;
 
@@ -143,8 +151,8 @@ void planet(out vec3 p, out vec3 col, out float br, out float vis) {
     // 行星投在环上的影子
     float s = dot(p, L);
     float shadow = step(s, 0.0) * (1.0 - smoothstep(0.94, 1.06, length(p - s * L)));
-    col = vec3(0.76, 0.83, 0.96);
-    br = b * (1.0 - 0.88 * shadow) * 0.8;
+    col = mix(vec3(0.93, 0.83, 0.68), vec3(0.36, 0.75, 1.0), smoothstep(1.48, 2.16, r));
+    br = b * (1.0 - 0.88 * shadow) * (0.9 + 0.26 * cos(a));
   } else {
     float a = aP.z + uTime * 0.6;
     p = axis * rotX(aP.y) * vec3(aP.x * cos(a), 0.0, aP.x * sin(a));

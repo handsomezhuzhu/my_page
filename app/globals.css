@@ -179,6 +179,27 @@
     0 0 34px rgba(0, 0, 0, 0.7);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .text-reveal-content {
+    transition: opacity 360ms ease, transform 540ms cubic-bezier(.2,.76,.18,1), filter 430ms ease;
+    transform-origin: left center;
+  }
+  .text-reveal:is([data-phase="above"], [data-phase="below"]):not(:focus-within) > .text-reveal-content {
+    opacity: 0;
+    filter: blur(5px);
+    pointer-events: none;
+    transform: translate3d(0, 19px, 0) skewX(-4deg);
+  }
+  .text-reveal[data-phase="above"]:not(:focus-within) > .text-reveal-content {
+    transform: translate3d(0, -15px, 0) skewX(3deg);
+  }
+  .text-reveal[data-phase="in"] > .text-reveal-content {
+    transition-duration: 660ms, 800ms, 620ms;
+    transition-delay: var(--reveal-delay);
+  }
+  .text-reveal:focus-within > .text-reveal-content { transition: none; }
+}
+
 /* ========== 胶片噪点 ========== */
 .noise {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");

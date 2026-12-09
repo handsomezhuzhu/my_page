@@ -149,9 +149,10 @@ function discPoint(out: Float32Array, o: number) {
 
   if (roll < 0.62) {
     // 吸积盘：内侧更密，径向条纹
-    r = 0.46 + Math.pow(Math.random(), 1.7) * 2.1
-    const band = 0.55 + 0.45 * Math.sin(r * 30 + Math.sin(r * 7) * 2)
-    const fall = 1 - 0.6 * ((r - 0.46) / 2.1)
+    r = 0.46 + Math.pow(Math.random(), 1.35) * 2.55
+    const lane = 0.5 + 0.5 * Math.cos(r * 29 + 1.7 * Math.sin(2 * th - r * 3))
+    const band = 0.32 + 0.68 * lane * lane
+    const fall = 1 - 0.45 * ((r - 0.46) / 2.55)
     b = band * fall * (0.65 + 0.35 * Math.random())
     h = gauss() * 0.009 * (0.4 + r)
     kind = 0
@@ -200,7 +201,7 @@ function planetPoints(n: number): Float32Array {
   const thr = samples[Math.floor(samples.length * 0.6)]
 
   const nSat = 12
-  const nRing = Math.round(n * 0.21)
+  const nRing = Math.round(n * 0.34)
   const nAtmo = Math.round(n * 0.09)
   const nSurf = n - nSat - nRing - nAtmo
 
@@ -240,10 +241,13 @@ function planetPoints(n: number): Float32Array {
 
   // 行星环：疏密条带 + 卡西尼缝
   for (let i = 0; i < nRing; i++) {
-    let r = 1.38 + Math.random() * 0.74
-    while (r > 1.7 && r < 1.77) r = 1.38 + Math.random() * 0.74
-    const band = 0.4 + 0.6 * Math.abs(Math.sin(r * 23 + Math.sin(r * 61) * 0.6))
-    put(r, Math.random() * Math.PI * 2, gauss() * 0.005, enc(4, band * (0.6 + 0.4 * Math.random())))
+    const zone = Math.random()
+    const r = zone < 0.16 ? 1.23 + Math.random() * 0.21
+      : zone < 0.75 ? 1.50 + Math.random() * 0.43
+      : zone < 0.94 ? 2.04 + Math.random() * 0.20
+      : 2.37 + Math.random() * 0.38
+    const band = 0.32 + 0.68 * Math.pow(0.5 + 0.5 * Math.cos(r * 68 + Math.sin(r * 19)), 2)
+    put(r, Math.random() * Math.PI * 2, gauss() * (zone < 0.94 ? 0.009 : 0.052), enc(4, band))
   }
 
   // 卫星：轨道半径 / 倾角 / 相位

@@ -1,4 +1,5 @@
 import Image from "next/image"
+import { Reveal } from "@/components/reveal"
 import { siteConfig } from "@/lib/config"
 
 export function Footer() {
@@ -6,7 +7,7 @@ export function Footer() {
 
   return (
     <footer className="relative z-10 px-6 pb-10 md:px-10 lg:px-16">
-      <div className="max-w-2xl">
+      <Reveal edge className="max-w-2xl">
         <div className="h-px w-full bg-gradient-to-r from-foreground/15 to-transparent" />
         <div className="mt-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <p className="font-mono text-[10px] tracking-[0.3em] text-muted-foreground/60 uppercase">
@@ -36,7 +37,7 @@ export function Footer() {
             </div>
           ) : null}
         </div>
-      </div>
+      </Reveal>
     </footer>
   )
 }
