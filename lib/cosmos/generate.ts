@@ -93,7 +93,7 @@ function galaxyPoint(out: Float32Array, o: number) {
   let kind: number
   let b: number
 
-  if (roll < 0.15) {
+  if (roll < 0.065) {
     // 核球
     r = Math.abs(gauss()) * 0.17
     th = Math.random() * Math.PI * 2
@@ -106,15 +106,16 @@ function galaxyPoint(out: Float32Array, o: number) {
     const minor = Math.random() < 0.28
     const arm = (Math.random() < 0.5 ? 0 : Math.PI) + (minor ? Math.PI * 0.5 : 0)
     const t = Math.pow(Math.random(), 0.75)
-    r = 0.12 + t * 1.6
-    const knot = !minor && Math.random() < 0.07
-    const spread = knot ? 0.05 : (minor ? 0.22 : 0.15) + 0.14 * t
-    th = arm + Math.log(r / 0.12) * 1.85 + gauss() * spread
-    r *= 1 + gauss() * 0.035
-    h = gauss() * 0.022
+    r = 0.14 + t * (minor ? 2.1 : 2.65)
+    const strand = Math.floor(Math.random() * 5) - 2
+    const knot = !minor && strand === 0 && Math.random() < 0.45
+    const branch = strand * (0.055 + 0.14 * t) + 0.08 * Math.sin(r * 3 + strand)
+    th = arm + 2.15 * Math.log1p(r * 2.8) + branch + gauss() * (knot ? 0.018 : 0.055)
+    r *= 1 + gauss() * 0.018
+    h = 0.09 * t * Math.sin(2 * th + r) + gauss() * (0.015 + 0.035 * t)
     kind = knot ? 3 : 1
     b = knot ? 0.8 + Math.random() * 0.2 : (minor ? 0.2 : 0.38) + Math.random() * 0.4
-  } else if (roll < 0.92) {
+  } else if (roll < 0.85) {
     // 尘埃盘
     r = Math.min(1.95, -Math.log(1 - Math.random() * 0.98) * 0.5)
     th = Math.random() * Math.PI * 2
@@ -123,11 +124,11 @@ function galaxyPoint(out: Float32Array, o: number) {
     b = 0.2 + Math.random() * 0.28
   } else {
     // 晕
-    r = 0.3 + Math.random() * 1.6
+    r = 0.55 + Math.random() * 2.6
     th = Math.random() * Math.PI * 2
-    h = gauss() * 0.32
+    h = gauss() * (0.18 + r * 0.13)
     kind = 2
-    b = 0.06 + Math.random() * 0.1
+    b = 0.14 + Math.random() * 0.28
   }
 
   out[o] = r * GS
@@ -256,7 +257,7 @@ function planetPoints(n: number): Float32Array {
 /* ---------------- 组装 ---------------- */
 
 export function generateCosmos(N: number): CosmosData {
-  const nStars = Math.round(N * 0.045)
+  const nStars = Math.round(N * 0.08)
   const nBody = N - nStars
 
   const g = new Float32Array(nBody * 4)

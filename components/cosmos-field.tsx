@@ -81,7 +81,7 @@ export function CosmosField() {
 
     /* ---------------- 数据 ---------------- */
 
-    let total = isMobile ? (cores >= 6 ? 90_000 : 60_000) : cores >= 8 ? 220_000 : 140_000
+    let total = isMobile ? (cores >= 6 ? 112_000 : 72_000) : cores >= 8 ? 320_000 : 190_000
     if (reduced) total = Math.round(total * 0.5)
     const { data, count } = generateCosmos(total)
     let drawCount = count
@@ -133,7 +133,8 @@ export function CosmosField() {
 
       const portrait = aspect < 0.9
       scale = portrait ? Math.max(0.5, aspect * 1.1) : 1
-      offG[0] = portrait ? 0 : 0.16
+      offG[0] = portrait ? 0.12 : 0.36
+      offG[1] = portrait ? 0.24 : 0.18
       offD[0] = 0
       offP[0] = portrait ? 0 : 0.4
       offP[1] = portrait ? 0.32 : 0

@@ -45,10 +45,10 @@ void galaxy(float burst, out vec3 p, out vec3 col, out float br) {
   unwind = unwind * unwind * 3.2 / (r + 0.4);
   float a = aG.y - uTime * (0.085 + 0.06 / (r + 0.35)) + unwind;
   p = vec3(r * cos(a), aG.z, r * sin(a));
-  p = rotZ(-0.42) * rotX(0.86) * p * 1.32;
+  p = rotZ(0.48) * rotX(0.57) * p * 1.32;
 
-  vec3 core = vec3(1.0, 0.84, 0.62);
-  vec3 arm = vec3(0.5, 0.66, 1.0);
+  vec3 core = vec3(1.0, 0.62, 0.29);
+  vec3 arm = mix(vec3(0.27, 0.56, 1.0), vec3(0.56, 0.91, 1.0), 0.5 + 0.5 * sin(2.0 * a + r));
   col = mix(core, arm, smoothstep(0.0, 1.3, r));
   if (kind > 2.5) col = vec3(0.42, 0.9, 1.0);
   else if (kind > 1.5) col = mix(col, vec3(0.32, 0.42, 0.78), 0.55);
@@ -202,7 +202,7 @@ void main() {
       float spin = (a1 - a2 * 0.9) * diff;
       pos = rotX(tw * 0.55) * rotY(spin) * pos;
       vec3 dir = normalize(pos + vec3(0.0001, 0.0002, 0.0));
-      float swell = a1 * (0.45 + aS.x * 0.75) + a2 * (0.12 + aS.x * 0.3);
+      float swell = a1 * (0.55 + aS.x * 1.24) + a2 * (0.18 + aS.x * 0.65);
       pos += dir * swell;
       pos.y += a1 * (aS.y - 0.5) * 0.7;
       vec3 nz = vec3(
