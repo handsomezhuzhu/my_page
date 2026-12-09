@@ -23,6 +23,10 @@ export function ScrollScenes({ children }: { children: ReactNode }) {
           case 'poem': return clamp(scene)
           case 'label': return clamp((scene + .32) * 4)
           case 'credit': return clamp((scene - .87) * 5)
+          case 'link': {
+            const distance = .85 * h - rect.top
+            return clamp(distance / Math.max(1, Math.min(.42 * h, distance + remaining)))
+          }
           default: {
             const distance = h - rect.top
             return clamp(distance / Math.max(1, Math.min(.28 * h, distance + remaining)))

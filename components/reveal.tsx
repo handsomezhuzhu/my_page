@@ -30,7 +30,7 @@ export function Reveal({ children, className = "", delay = 0, trackHero = false,
     return () => observer.disconnect()
   }, [trackHero, edge])
 
-  return <div ref={ref} className={`text-reveal ${className}`} data-phase={phase} style={{ "--reveal-delay": `${Math.min(delay, 360)}ms` } as CSSProperties}>
+  return <div ref={ref} className={`text-reveal ${className}`} data-phase={phase} style={{ "--reveal-delay": `${delay * 1.4}ms` } as CSSProperties}>
     <div className="text-reveal-content">{children}</div>
   </div>
 }

@@ -21,7 +21,7 @@ const smoothstep = (t: number) => {
 
 const INTRO_END = 4.6
 
-export function CosmosField() {
+export function CosmosField({ onReady }: { onReady: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -35,7 +35,8 @@ export function CosmosField() {
       premultipliedAlpha: false,
       powerPreference: "high-performance",
     })
-    if (!gl) return
+    if (!gl) { onReady(); return }
+    let firstFrame = true
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     const isMobile = window.matchMedia("(max-width: 768px), (pointer: coarse)").matches
@@ -329,6 +330,7 @@ export function CosmosField() {
       // 粒子总数变化时保持整体亮度一致
       gl.uniform1f(pu.uGain, 0.78 * Math.sqrt(220_000 / drawCount) * (isMobile ? 1.15 : 1))
       gl.drawArrays(gl.POINTS, 0, drawCount)
+      if (firstFrame) { firstFrame = false; onReady() }
 
       /* 开场叠加层 */
       if (core + flash + shockA + streak > 0.002) {
@@ -392,7 +394,7 @@ export function CosmosField() {
       gl.deleteProgram(pProg)
       gl.deleteProgram(qProg)
     }
-  }, [])
+  }, [onReady])
 
   return <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 bg-background" />
 }
