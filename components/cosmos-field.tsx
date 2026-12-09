@@ -84,12 +84,12 @@ export function CosmosField({ onReady }: { onReady: () => void }) {
 
     let total = isMobile ? (cores >= 6 ? 112_000 : 72_000) : cores >= 8 ? 320_000 : 190_000
     if (reduced) total = Math.round(total * 0.5)
-    const { data, count } = generateCosmos(total)
-    let drawCount = count
+    let capacity = total
+    let drawCount = 0
+    let worker: Worker | undefined
 
     const pBuf = gl.createBuffer()
     gl.bindBuffer(gl.ARRAY_BUFFER, pBuf)
-    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
     const attrs = ["aG", "aD", "aP", "aS"].map((n) => gl.getAttribLocation(pProg, n))
 
     const qBuf = gl.createBuffer()
@@ -217,7 +217,7 @@ export function CosmosField({ onReady }: { onReady: () => void }) {
 
     /* ---------------- 主循环 ---------------- */
 
-    const start = performance.now()
+    let start = performance.now()
     let last = start
     let time = 0
     let prog = -1
@@ -349,7 +349,10 @@ export function CosmosField({ onReady }: { onReady: () => void }) {
       }
 
       // 自适应降级：持续掉帧时按比例削减绘制数量（数据已均匀乱序，截断即抽样）
-      if (intro > 5) {
+      if (now - start < 5000) {
+        frameEma += (dt * 1000 - frameEma) * 0.1
+        if (now - start > 750 && frameEma < 21) drawCount = Math.min(capacity, drawCount + Math.ceil(capacity * dt * 0.35))
+      } else {
         frameEma += (dt * 1000 - frameEma) * 0.05
         if (++frames >= 90) {
           frames = 0
@@ -375,9 +378,32 @@ export function CosmosField({ onReady }: { onReady: () => void }) {
     window.addEventListener("touchcancel", onTouchEnd, { passive: true })
     document.documentElement.addEventListener("mouseleave", onLeave)
     canvas.addEventListener("webglcontextlost", onLost)
-    raf = requestAnimationFrame(frame)
+    const begin = (data: Float32Array) => {
+      capacity = data.length / STRIDE
+      drawCount = Math.min(capacity, isMobile ? 24_000 : 64_000)
+      gl.bindBuffer(gl.ARRAY_BUFFER, pBuf)
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
+      start = last = performance.now()
+      raf = requestAnimationFrame(frame)
+    }
+    let fallback = 0
+    const useSmallField = () => {
+      worker?.terminate()
+      fallback = window.setTimeout(() => begin(generateCosmos(12_000).data), 0)
+    }
+    try {
+      worker = new Worker(new URL('../lib/cosmos/field.worker.ts', import.meta.url), { type: 'module' })
+      worker.onmessage = (event: MessageEvent<Float32Array>) => {
+        worker?.terminate()
+        begin(event.data)
+      }
+      worker.onerror = useSmallField
+      worker.postMessage(total)
+    } catch { useSmallField() }
 
     return () => {
+      worker?.terminate()
+      window.clearTimeout(fallback)
       cancelAnimationFrame(raf)
       window.clearTimeout(remeasure)
       window.removeEventListener("resize", resize)

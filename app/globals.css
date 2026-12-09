@@ -240,7 +240,7 @@ html:has([data-intro="waiting"]) { overflow: hidden; }
   .particle-track i { animation: particle-current 1.55s ease-in-out infinite; }
   @keyframes particle-current {
     0%, 100% { opacity: .23; transform: translateY(var(--drift)) scale(.75); }
-    38% { opacity: 1; transform: translateY(0) scale(1.5); box-shadow: 0 0 5px currentColor; }
+    38% { opacity: 1; transform: translateY(0) scale(1.5); }
     62% { opacity: .7; transform: translateY(0); }
   }
   [data-stage="planet"] [data-scrub="link"]:not(:focus-within) > a {

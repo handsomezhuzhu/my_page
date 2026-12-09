@@ -33,16 +33,13 @@ export function SceneIntro({ children }: { children: ReactNode }) {
     const fade = layer.animate([{ opacity: 1 }, { opacity: 0 }], {
       duration, easing: 'ease-in-out', fill: 'forwards',
     })
-    const dust = Array.from(layer.querySelectorAll('i'), (dot, i) => {
-      const x = (i - 23.5) * 1.45
-      const y = Math.sin(i * 2.4) * (8 + i % 17)
-      return dot.animate([{ translate: '0 0' }, { translate: `${x}px ${y}px` }], {
-        duration, easing: 'cubic-bezier(.24,.65,.32,1)', fill: 'forwards',
-      })
-    })
+    const drift = layer.querySelector('.particle-track')?.animate(
+      [{ transform: 'scale(1)' }, { transform: 'scale(1.4, 1.8)' }],
+      { duration, easing: 'cubic-bezier(.25,.55,.35,1)', fill: 'forwards' },
+    )
     fade.onfinish = () => setDismissed(true)
     const fallback = window.setTimeout(() => setDismissed(true), duration + 150)
-    return () => { clearTimeout(fallback); fade.cancel(); dust.forEach(a => a.cancel()) }
+    return () => { clearTimeout(fallback); fade.cancel(); drift?.cancel() }
   }, [open])
   return <div data-intro={open ? (dismissed ? "open" : "leaving") : "waiting"}>
     <CosmosField onReady={onReady} />
