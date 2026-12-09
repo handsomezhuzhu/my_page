@@ -23,9 +23,12 @@ export function SceneIntro({ children }: { children: ReactNode }) {
   return <div data-intro={open ? "open" : "waiting"}>
     <CosmosField onReady={onReady} />
     {!open && <div className="scene-loader fixed inset-0 z-[100] flex flex-col items-center justify-center bg-background text-foreground" role="status">
-      <span aria-hidden="true" className="font-serif text-5xl tracking-widest">SZ</span>
-      <span aria-hidden="true" className="loading-track my-6 h-px w-24 overflow-hidden bg-foreground/20" />
-      <span className="font-mono text-sm tracking-widest">正在准备星场</span>
+      <span className="sr-only">加载中</span>
+      <div aria-hidden="true" className="particle-track">
+        {Array.from({ length: 48 }, (_, i) => (
+          <i key={i} style={{ animationDelay: `${i * 19 - 780}ms` }} />
+        ))}
+      </div>
     </div>}
     <div className="scene-content">{children}</div>
     <noscript><style>{'.scene-loader{display:none!important}.scene-content{visibility:visible!important}html{overflow:auto!important}'}</style></noscript>

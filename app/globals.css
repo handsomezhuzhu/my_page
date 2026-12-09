@@ -231,10 +231,18 @@ html:has([data-intro="waiting"]) { overflow: hidden; }
 [data-intro="waiting"] .scene-content { visibility: hidden; }
 [data-intro="waiting"] .text-reveal .text-reveal-content { animation: none; }
 [data-scrub="poem"] > p { font-size: clamp(1.8rem, min(10.3vw, 9svh), 5.5rem); }
-.loading-track::after { content: ''; display: block; height: 100%; width: 45%; background: var(--foreground); }
+.particle-track { display: flex; align-items: center; justify-content: space-between; width: min(15rem, 64vw); height: 2rem; }
+.particle-track i { --drift: -5px; width: 2px; height: 2px; border-radius: 50%; background: currentColor; }
+.particle-track i:nth-child(2n) { --drift: 4px; }
+.particle-track i:nth-child(3n) { --drift: -2px; }
+.particle-track i:nth-child(5n) { --drift: 7px; }
 @media (prefers-reduced-motion: no-preference) {
-  .loading-track::after { animation: loading-sweep 1.3s ease-in-out infinite alternate; }
-  @keyframes loading-sweep { to { transform: translateX(122%); } }
+  .particle-track i { animation: particle-current 1.55s ease-in-out infinite; }
+  @keyframes particle-current {
+    0%, 100% { opacity: .23; transform: translateY(var(--drift)) scale(.75); }
+    38% { opacity: 1; transform: translateY(0) scale(1.5); box-shadow: 0 0 5px currentColor; }
+    62% { opacity: .7; transform: translateY(0); }
+  }
   [data-stage="planet"] [data-scrub="link"]:not(:focus-within) > a {
     translate: calc((1 - var(--progress, 1)) * -2.4rem) calc((1 - var(--progress, 1)) * 3rem);
     clip-path: inset(0 calc((1 - var(--progress, 1)) * 62%) 0 0);
