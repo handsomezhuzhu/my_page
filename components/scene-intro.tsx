@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { CosmosField } from "./cosmos-field"
 
 export function SceneIntro({ children }: { children: ReactNode }) {
@@ -20,9 +20,33 @@ export function SceneIntro({ children }: { children: ReactNode }) {
     }, Math.max(0, 900 - performance.now()))
     return () => { active = false; clearTimeout(timer) }
   }, [frameReady])
-  return <div data-intro={open ? "open" : "waiting"}>
+  const loader = useRef<HTMLDivElement>(null)
+  const [dismissed, setDismissed] = useState(false)
+  useEffect(() => {
+    const layer = loader.current
+    if (!open || !layer) return
+    if (!layer.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setDismissed(true)
+      return
+    }
+    const duration = 640
+    const fade = layer.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration, easing: 'ease-in-out', fill: 'forwards',
+    })
+    const dust = Array.from(layer.querySelectorAll('i'), (dot, i) => {
+      const x = (i - 23.5) * 1.45
+      const y = Math.sin(i * 2.4) * (8 + i % 17)
+      return dot.animate([{ translate: '0 0' }, { translate: `${x}px ${y}px` }], {
+        duration, easing: 'cubic-bezier(.24,.65,.32,1)', fill: 'forwards',
+      })
+    })
+    fade.onfinish = () => setDismissed(true)
+    const fallback = window.setTimeout(() => setDismissed(true), duration + 150)
+    return () => { clearTimeout(fallback); fade.cancel(); dust.forEach(a => a.cancel()) }
+  }, [open])
+  return <div data-intro={open ? (dismissed ? "open" : "leaving") : "waiting"}>
     <CosmosField onReady={onReady} />
-    {!open && <div className="scene-loader fixed inset-0 z-[100] flex flex-col items-center justify-center bg-background text-foreground" role="status">
+    {!dismissed && <div ref={loader} aria-hidden={open || undefined} style={{ pointerEvents: open ? 'none' : undefined }} className="scene-loader fixed inset-0 z-[100] flex flex-col items-center justify-center bg-background text-foreground" role="status">
       <span className="sr-only">加载中</span>
       <div aria-hidden="true" className="particle-track">
         {Array.from({ length: 48 }, (_, i) => (
