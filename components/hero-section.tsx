@@ -34,7 +34,7 @@ export function HeroSection() {
       </div>
 
       {/* 滚动提示：底部居中的倒三角，与 9q.hk 一致 */}
-      <Reveal delay={700} className="scroll-cue">
+      <Reveal edge delay={700} className="scroll-cue">
         <a href="#motto" aria-label="向下查看">
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <path

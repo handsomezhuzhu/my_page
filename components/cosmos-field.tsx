@@ -21,7 +21,7 @@ const smoothstep = (t: number) => {
 
 const INTRO_END = 4.6
 
-export function CosmosField() {
+export function CosmosField({ onReady }: { onReady: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -35,7 +35,8 @@ export function CosmosField() {
       premultipliedAlpha: false,
       powerPreference: "high-performance",
     })
-    if (!gl) return
+    if (!gl) { onReady(); return }
+    let firstFrame = true
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     const isMobile = window.matchMedia("(max-width: 768px), (pointer: coarse)").matches
@@ -81,14 +82,14 @@ export function CosmosField() {
 
     /* ---------------- 数据 ---------------- */
 
-    let total = isMobile ? (cores >= 6 ? 90_000 : 60_000) : cores >= 8 ? 220_000 : 140_000
+    let total = isMobile ? (cores >= 6 ? 112_000 : 72_000) : cores >= 8 ? 320_000 : 190_000
     if (reduced) total = Math.round(total * 0.5)
-    const { data, count } = generateCosmos(total)
-    let drawCount = count
+    let capacity = total
+    let drawCount = 0
+    let worker: Worker | undefined
 
     const pBuf = gl.createBuffer()
     gl.bindBuffer(gl.ARRAY_BUFFER, pBuf)
-    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
     const attrs = ["aG", "aD", "aP", "aS"].map((n) => gl.getAttribLocation(pProg, n))
 
     const qBuf = gl.createBuffer()
@@ -133,9 +134,11 @@ export function CosmosField() {
 
       const portrait = aspect < 0.9
       scale = portrait ? Math.max(0.5, aspect * 1.1) : 1
-      offG[0] = portrait ? 0 : 0.16
+      offG[0] = portrait ? 0.12 : 0.36
+      offG[1] = portrait ? 0.24 : 0.18
       offD[0] = 0
-      offP[0] = portrait ? 0 : 0.4
+      offD[1] = portrait ? -0.68 : -0.85
+      offP[0] = portrait ? 0.16 : 0.59
       offP[1] = portrait ? 0.32 : 0
       measure()
     }
@@ -214,7 +217,7 @@ export function CosmosField() {
 
     /* ---------------- 主循环 ---------------- */
 
-    const start = performance.now()
+    let start = performance.now()
     let last = start
     let time = 0
     let prog = -1
@@ -327,6 +330,7 @@ export function CosmosField() {
       // 粒子总数变化时保持整体亮度一致
       gl.uniform1f(pu.uGain, 0.78 * Math.sqrt(220_000 / drawCount) * (isMobile ? 1.15 : 1))
       gl.drawArrays(gl.POINTS, 0, drawCount)
+      if (firstFrame) { firstFrame = false; onReady() }
 
       /* 开场叠加层 */
       if (core + flash + shockA + streak > 0.002) {
@@ -345,7 +349,10 @@ export function CosmosField() {
       }
 
       // 自适应降级：持续掉帧时按比例削减绘制数量（数据已均匀乱序，截断即抽样）
-      if (intro > 5) {
+      if (now - start < 5000) {
+        frameEma += (dt * 1000 - frameEma) * 0.1
+        if (now - start > 750 && frameEma < 21) drawCount = Math.min(capacity, drawCount + Math.ceil(capacity * dt * 0.35))
+      } else {
         frameEma += (dt * 1000 - frameEma) * 0.05
         if (++frames >= 90) {
           frames = 0
@@ -371,9 +378,32 @@ export function CosmosField() {
     window.addEventListener("touchcancel", onTouchEnd, { passive: true })
     document.documentElement.addEventListener("mouseleave", onLeave)
     canvas.addEventListener("webglcontextlost", onLost)
-    raf = requestAnimationFrame(frame)
+    const begin = (data: Float32Array) => {
+      capacity = data.length / STRIDE
+      drawCount = Math.min(capacity, isMobile ? 24_000 : 64_000)
+      gl.bindBuffer(gl.ARRAY_BUFFER, pBuf)
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
+      start = last = performance.now()
+      raf = requestAnimationFrame(frame)
+    }
+    let fallback = 0
+    const useSmallField = () => {
+      worker?.terminate()
+      fallback = window.setTimeout(() => begin(generateCosmos(12_000).data), 0)
+    }
+    try {
+      worker = new Worker(new URL('../lib/cosmos/field.worker.ts', import.meta.url), { type: 'module' })
+      worker.onmessage = (event: MessageEvent<Float32Array>) => {
+        worker?.terminate()
+        begin(event.data)
+      }
+      worker.onerror = useSmallField
+      worker.postMessage(total)
+    } catch { useSmallField() }
 
     return () => {
+      worker?.terminate()
+      window.clearTimeout(fallback)
       cancelAnimationFrame(raf)
       window.clearTimeout(remeasure)
       window.removeEventListener("resize", resize)
@@ -390,7 +420,7 @@ export function CosmosField() {
       gl.deleteProgram(pProg)
       gl.deleteProgram(qProg)
     }
-  }, [])
+  }, [onReady])
 
   return <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 bg-background" />
 }

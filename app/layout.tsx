@@ -12,6 +12,8 @@ const notoSerifTC = Noto_Serif_TC({
   variable: "--font-noto-serif",
 })
 
+export const viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" } as const
+
 export const metadata: Metadata = {
   title: "SIMON ZHU",
   description: "同是天涯淪落人，相逢何必曾相識",
@@ -31,6 +33,7 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${notoSerifTC.variable} font-serif antialiased`}
       >
+        <noscript><style>{'.text-reveal[data-phase="ready"] > .text-reveal-content { opacity: 1 !important; transform: none !important; filter: none !important; pointer-events: auto !important; }'}</style></noscript>
         {children}
         <Analytics />
       </body>

@@ -1,4 +1,5 @@
-import { CosmosField } from "@/components/cosmos-field"
+import { ScrollScenes } from "@/components/scroll-scenes"
+import { SceneIntro } from "@/components/scene-intro"
 import { SiteHeader } from "@/components/site-header"
 import { HeroSection } from "@/components/hero-section"
 import { MottoSection } from "@/components/motto-section"
@@ -14,7 +15,7 @@ import { Footer } from "@/components/footer"
 export function HomeShell() {
   return (
     <main className="relative bg-background text-foreground">
-      <CosmosField />
+      <SceneIntro>
 
       {/* 暗角，保证文字可读性 */}
       <div className="pointer-events-none fixed inset-0 z-[1] bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(0,0,0,0.4)_100%)]" />
@@ -28,6 +29,7 @@ export function HomeShell() {
         <HeroSection />
       </section>
 
+      <ScrollScenes>
       <section data-stage="disc" id="motto">
         <MottoSection />
       </section>
@@ -36,6 +38,8 @@ export function HomeShell() {
         <NavigationLinks />
         <Footer />
       </section>
+      </ScrollScenes>
+      </SceneIntro>
     </main>
   )
 }

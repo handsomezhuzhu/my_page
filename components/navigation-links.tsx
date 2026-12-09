@@ -1,5 +1,3 @@
-import { Reveal } from "@/components/reveal"
-
 const links = [
   { name: "GitHub", href: "https://github.com/handsomezhuzhu", description: "程式碼倉庫" },
   { name: "Blog", href: "https://zhuzihan.com", description: "技術網誌" },
@@ -14,7 +12,7 @@ export function NavigationLinks() {
   return (
     <div className="relative z-10 flex min-h-svh flex-col justify-center px-6 py-24 md:px-10 lg:px-16">
       <div className="w-full max-w-2xl">
-        <Reveal>
+        <div data-scrub="heading">
           <div className="mb-10 flex items-end justify-between gap-6">
             <h2 className="flex items-center gap-4 font-mono text-[10px] tracking-[0.4em] text-muted-foreground/80 uppercase">
               <span className="h-px w-10 bg-foreground/30" />
@@ -24,12 +22,11 @@ export function NavigationLinks() {
               ({String(links.length).padStart(2, "0")})
             </span>
           </div>
-        </Reveal>
+        </div>
 
         <ul>
           {links.map((link, index) => (
-            <Reveal key={link.name} delay={120 + index * 70}>
-              <li>
+            <li key={link.name} data-scrub="link">
                 <a
                   href={link.href}
                   target={link.href.startsWith("mailto:") ? undefined : "_blank"}
@@ -65,8 +62,7 @@ export function NavigationLinks() {
                   {/* 悬停时底部光线 */}
                   <span className="pointer-events-none absolute -bottom-px left-0 h-px w-0 bg-gradient-to-r from-foreground/60 to-transparent transition-all duration-700 group-hover:w-full" />
                 </a>
-              </li>
-            </Reveal>
+            </li>
           ))}
         </ul>
       </div>
