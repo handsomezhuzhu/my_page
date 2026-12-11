@@ -21,7 +21,7 @@ const smoothstep = (t: number) => {
 
 const INTRO_END = 4.6
 
-export function CosmosField() {
+export function CosmosField({ onReady }: { onReady: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -35,7 +35,8 @@ export function CosmosField() {
       premultipliedAlpha: false,
       powerPreference: "high-performance",
     })
-    if (!gl) return
+    if (!gl) { onReady(); return }
+    let firstFrame = true
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     const isMobile = window.matchMedia("(max-width: 768px), (pointer: coarse)").matches
@@ -81,14 +82,14 @@ export function CosmosField() {
 
     /* ---------------- 数据 ---------------- */
 
-    let total = isMobile ? (cores >= 6 ? 90_000 : 60_000) : cores >= 8 ? 220_000 : 140_000
+    let total = isMobile ? (cores >= 6 ? 112_000 : 72_000) : cores >= 8 ? 320_000 : 190_000
     if (reduced) total = Math.round(total * 0.5)
-    const { data, count } = generateCosmos(total)
-    let drawCount = count
+    let capacity = total
+    let drawCount = 0
+    let worker: Worker | undefined
 
     const pBuf = gl.createBuffer()
     gl.bindBuffer(gl.ARRAY_BUFFER, pBuf)
-    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
     const attrs = ["aG", "aD", "aP", "aS"].map((n) => gl.getAttribLocation(pProg, n))
 
     const qBuf = gl.createBuffer()
@@ -133,9 +134,11 @@ export function CosmosField() {
 
       const portrait = aspect < 0.9
       scale = portrait ? Math.max(0.5, aspect * 1.1) : 1
-      offG[0] = portrait ? 0 : 0.16
+      offG[0] = portrait ? 0.12 : 0.36
+      offG[1] = portrait ? 0.24 : 0.18
       offD[0] = 0
-      offP[0] = portrait ? 0 : 0.4
+      offD[1] = portrait ? -0.68 : -0.85
+      offP[0] = portrait ? 0.16 : 0.59
       offP[1] = portrait ? 0.32 : 0
       measure()
     }
@@ -143,8 +146,13 @@ export function CosmosField() {
     /* ---------------- 交互 ---------------- */
 
     const mouse = { x: 0, y: 0, s: 0, ts: 0 }
-    const tilt = { x: 0, y: 0, tx: 0, ty: 0 }
-    const ripple = { x: 0, y: 0, age: 9 }
+    const tilt = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, vy: 0, spring: false }
+    // 每 3 个分量一个波纹：x, y, age；age >= 1.8 表示空闲
+    // 需与 shader 中 uRipple[16] 保持一致；16 个 × 1.8s 寿命 ≈ 每秒 9 次点击仍不会丢波纹
+    const RIPPLES = 16
+    const RIPPLE_LIFE = 1.8
+    const ripples = new Float32Array(RIPPLES * 3)
+    for (let i = 0; i < RIPPLES; i++) ripples[i * 3 + 2] = 9
 
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return
@@ -162,15 +170,54 @@ export function CosmosField() {
       tilt.ty = 0
     }
     const onDown = (e: PointerEvent) => {
-      if (reduced) return
-      ripple.x = ((e.clientX / W) * 2 - 1) * aspect
-      ripple.y = -((e.clientY / H) * 2 - 1)
-      ripple.age = 0
+      if (reduced || e.pointerType !== "mouse") return
+      // 只占用已结束的空闲槽，绝不打断仍在扩散的波纹
+      let slot = -1
+      for (let i = 0; i < RIPPLES; i++) {
+        if (ripples[i * 3 + 2] >= RIPPLE_LIFE) {
+          slot = i
+          break
+        }
+      }
+      if (slot < 0) return
+      ripples[slot * 3] = ((e.clientX / W) * 2 - 1) * aspect
+      ripples[slot * 3 + 1] = -((e.clientY / H) * 2 - 1)
+      ripples[slot * 3 + 2] = 0
+    }
+
+    // 触屏：横向拖动 = 旋转晃动（松手后弹性回摆），纵向保持原生滚动，不触发驱散
+    const touch = { x0: 0, y0: 0, axis: 0 as 0 | 1 | 2, active: false }
+    const onTouchStart = (e: TouchEvent) => {
+      const t = e.touches[0]
+      if (!t || e.touches.length > 1) return
+      touch.x0 = t.clientX
+      touch.y0 = t.clientY
+      touch.axis = 0
+      touch.active = true
+      tilt.spring = false
+    }
+    const onTouchMove = (e: TouchEvent) => {
+      const t = e.touches[0]
+      if (!touch.active || !t || reduced) return
+      const dx = t.clientX - touch.x0
+      const dy = t.clientY - touch.y0
+      if (touch.axis === 0 && Math.hypot(dx, dy) > 10) touch.axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 1 : 2
+      if (touch.axis !== 1) return
+      const k = Math.max(-1.4, Math.min(1.4, (dx / W) * 2.6))
+      tilt.tx = k
+      tilt.ty = Math.max(-0.5, Math.min(0.5, (-dy / H) * 1.2))
+    }
+    const onTouchEnd = () => {
+      if (!touch.active) return
+      touch.active = false
+      tilt.tx = 0
+      tilt.ty = 0
+      tilt.spring = true
     }
 
     /* ---------------- 主循环 ---------------- */
 
-    const start = performance.now()
+    let start = performance.now()
     let last = start
     let time = 0
     let prog = -1
@@ -198,9 +245,22 @@ export function CosmosField() {
       prog = prog < 0 ? target : prog + (target - prog) * Math.min(1, dt * (reduced ? 10 : 3.2))
 
       mouse.s += (mouse.ts - mouse.s) * Math.min(1, dt * 3)
-      tilt.x += (tilt.tx - tilt.x) * Math.min(1, dt * 1.8)
-      tilt.y += (tilt.ty - tilt.y) * Math.min(1, dt * 1.8)
-      ripple.age += dt
+      if (tilt.spring) {
+        // 欠阻尼弹簧：松手后来回晃几下再归位
+        tilt.vx += ((tilt.tx - tilt.x) * 38 - tilt.vx * 4.2) * dt
+        tilt.vy += ((tilt.ty - tilt.y) * 38 - tilt.vy * 4.2) * dt
+        tilt.x += tilt.vx * dt
+        tilt.y += tilt.vy * dt
+      } else {
+        const px = tilt.x
+        const py = tilt.y
+        const rate = touch.active ? 7 : 1.8
+        tilt.x += (tilt.tx - tilt.x) * Math.min(1, dt * rate)
+        tilt.y += (tilt.ty - tilt.y) * Math.min(1, dt * rate)
+        tilt.vx = dt > 0 ? (tilt.x - px) / dt : 0
+        tilt.vy = dt > 0 ? (tilt.y - py) / dt : 0
+      }
+      for (let i = 0; i < RIPPLES; i++) ripples[i * 3 + 2] += dt
 
       // 开场时间线：柔光核心慢慢亮起又褪去，镜头平缓后拉
       let cam = 3.4
@@ -263,13 +323,14 @@ export function CosmosField() {
       gl.uniform1f(pu.uScale, scale)
       gl.uniform2f(pu.uTilt, tilt.x + shake, tilt.y + shake * 0.6)
       gl.uniform3f(pu.uMouse, mouse.x, mouse.y, mouse.s)
-      gl.uniform3f(pu.uRipple, ripple.x, ripple.y, ripple.age)
+      gl.uniform3fv(pu.uRipple, ripples)
       gl.uniform2f(pu.uOffG, offG[0], offG[1])
       gl.uniform2f(pu.uOffD, offD[0], offD[1])
       gl.uniform2f(pu.uOffP, offP[0], offP[1])
       // 粒子总数变化时保持整体亮度一致
       gl.uniform1f(pu.uGain, 0.78 * Math.sqrt(220_000 / drawCount) * (isMobile ? 1.15 : 1))
       gl.drawArrays(gl.POINTS, 0, drawCount)
+      if (firstFrame) { firstFrame = false; onReady() }
 
       /* 开场叠加层 */
       if (core + flash + shockA + streak > 0.002) {
@@ -288,7 +349,10 @@ export function CosmosField() {
       }
 
       // 自适应降级：持续掉帧时按比例削减绘制数量（数据已均匀乱序，截断即抽样）
-      if (intro > 5) {
+      if (now - start < 5000) {
+        frameEma += (dt * 1000 - frameEma) * 0.1
+        if (now - start > 750 && frameEma < 21) drawCount = Math.min(capacity, drawCount + Math.ceil(capacity * dt * 0.35))
+      } else {
         frameEma += (dt * 1000 - frameEma) * 0.05
         if (++frames >= 90) {
           frames = 0
@@ -308,16 +372,47 @@ export function CosmosField() {
     window.addEventListener("resize", resize)
     window.addEventListener("pointermove", onMove, { passive: true })
     window.addEventListener("pointerdown", onDown, { passive: true })
+    window.addEventListener("touchstart", onTouchStart, { passive: true })
+    window.addEventListener("touchmove", onTouchMove, { passive: true })
+    window.addEventListener("touchend", onTouchEnd, { passive: true })
+    window.addEventListener("touchcancel", onTouchEnd, { passive: true })
     document.documentElement.addEventListener("mouseleave", onLeave)
     canvas.addEventListener("webglcontextlost", onLost)
-    raf = requestAnimationFrame(frame)
+    const begin = (data: Float32Array) => {
+      capacity = data.length / STRIDE
+      drawCount = Math.min(capacity, isMobile ? 24_000 : 64_000)
+      gl.bindBuffer(gl.ARRAY_BUFFER, pBuf)
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
+      start = last = performance.now()
+      raf = requestAnimationFrame(frame)
+    }
+    let fallback = 0
+    const useSmallField = () => {
+      worker?.terminate()
+      fallback = window.setTimeout(() => begin(generateCosmos(12_000).data), 0)
+    }
+    try {
+      worker = new Worker(new URL('../lib/cosmos/field.worker.ts', import.meta.url), { type: 'module' })
+      worker.onmessage = (event: MessageEvent<Float32Array>) => {
+        worker?.terminate()
+        begin(event.data)
+      }
+      worker.onerror = useSmallField
+      worker.postMessage(total)
+    } catch { useSmallField() }
 
     return () => {
+      worker?.terminate()
+      window.clearTimeout(fallback)
       cancelAnimationFrame(raf)
       window.clearTimeout(remeasure)
       window.removeEventListener("resize", resize)
       window.removeEventListener("pointermove", onMove)
       window.removeEventListener("pointerdown", onDown)
+      window.removeEventListener("touchstart", onTouchStart)
+      window.removeEventListener("touchmove", onTouchMove)
+      window.removeEventListener("touchend", onTouchEnd)
+      window.removeEventListener("touchcancel", onTouchEnd)
       document.documentElement.removeEventListener("mouseleave", onLeave)
       canvas.removeEventListener("webglcontextlost", onLost)
       gl.deleteBuffer(pBuf)
@@ -325,7 +420,7 @@ export function CosmosField() {
       gl.deleteProgram(pProg)
       gl.deleteProgram(qProg)
     }
-  }, [])
+  }, [onReady])
 
   return <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 bg-background" />
 }

@@ -17,6 +17,10 @@ export function Reveal({ children, className = "", delay = 0 }: RevealProps) {
   useEffect(() => {
     const el = ref.current
     if (!el) return
+    if (!("IntersectionObserver" in window)) {
+      setVisible(true)
+      return
+    }
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -24,7 +28,7 @@ export function Reveal({ children, className = "", delay = 0 }: RevealProps) {
           io.disconnect()
         }
       },
-      { threshold: 0.25 },
+      { threshold: 0.18 },
     )
     io.observe(el)
     return () => io.disconnect()
@@ -33,9 +37,8 @@ export function Reveal({ children, className = "", delay = 0 }: RevealProps) {
   return (
     <div
       ref={ref}
-      className={`transition-all duration-1000 ease-out ${
-        visible ? "translate-y-0 opacity-100" : "translate-y-10 opacity-0"
-      } ${className}`}
+      className={`scene-reveal ${className}`}
+      data-visible={visible}
       style={{ transitionDelay: `${delay}ms` }}
     >
       {children}

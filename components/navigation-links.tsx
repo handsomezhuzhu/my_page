@@ -28,8 +28,8 @@ export function NavigationLinks() {
 
         <ul>
           {links.map((link, index) => (
-            <Reveal key={link.name} delay={120 + index * 70}>
-              <li>
+            <li key={link.name}>
+              <Reveal delay={Math.min(230, 70 + index * 35)}>
                 <a
                   href={link.href}
                   target={link.href.startsWith("mailto:") ? undefined : "_blank"}
@@ -65,8 +65,8 @@ export function NavigationLinks() {
                   {/* 悬停时底部光线 */}
                   <span className="pointer-events-none absolute -bottom-px left-0 h-px w-0 bg-gradient-to-r from-foreground/60 to-transparent transition-all duration-700 group-hover:w-full" />
                 </a>
-              </li>
-            </Reveal>
+              </Reveal>
+            </li>
           ))}
         </ul>
       </div>

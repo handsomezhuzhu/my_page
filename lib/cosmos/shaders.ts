@@ -20,7 +20,7 @@ uniform float uCam;
 uniform float uScale;
 uniform vec2 uTilt;
 uniform vec3 uMouse;
-uniform vec3 uRipple;
+ uniform vec3 uRipple[16];
 uniform vec2 uOffG;
 uniform vec2 uOffD;
 uniform vec2 uOffP;
@@ -45,58 +45,29 @@ void galaxy(float burst, out vec3 p, out vec3 col, out float br) {
   unwind = unwind * unwind * 3.2 / (r + 0.4);
   float a = aG.y - uTime * (0.085 + 0.06 / (r + 0.35)) + unwind;
   p = vec3(r * cos(a), aG.z, r * sin(a));
-  p = rotZ(-0.42) * rotX(0.86) * p * 1.32;
+  p = rotZ(0.48) * rotX(0.57) * p * 1.32;
 
-  vec3 core = vec3(1.0, 0.84, 0.62);
-  vec3 arm = vec3(0.5, 0.66, 1.0);
+  vec3 core = vec3(1.0, 0.62, 0.29);
+  vec3 arm = mix(vec3(0.27, 0.56, 1.0), vec3(0.56, 0.91, 1.0), 0.5 + 0.5 * sin(2.0 * a + r));
   col = mix(core, arm, smoothstep(0.0, 1.3, r));
   if (kind > 2.5) col = vec3(0.42, 0.9, 1.0);
   else if (kind > 1.5) col = mix(col, vec3(0.32, 0.42, 0.78), 0.55);
   br = fract(aG.w);
 }
 
-/* ---------- D：黑洞吸积盘 ---------- */
-void disc(out vec3 p, out vec3 col, out float br, out float vis) {
-  float kind = floor(aD.w);
-  float b = fract(aD.w);
-  float r = aD.x;
-  mat3 T = rotZ(0.07) * rotX(0.17);
-  vec3 hot = vec3(1.0, 0.95, 0.86);
-  vec3 warm = vec3(1.0, 0.6, 0.26);
-  vis = 1.0;
-
-  if (kind < 0.5 || kind > 3.5) {
-    // 开普勒转速：内圈快、外圈慢
-    float w = kind > 3.5 ? 0.08 : 0.55 * pow(r, -1.5);
-    float a = aD.y - uTime * w;
-    p = T * vec3(r * cos(a), aD.z, r * sin(a));
-    vec3 v = T * vec3(sin(a), 0.0, -cos(a));
-    // 相对论性多普勒增亮：朝向相机运动的一侧更亮
-    br = b * (1.0 - 0.55 * v.z);
-    col = mix(hot, warm, smoothstep(0.5, 1.6, r));
-  } else if (kind < 1.5) {
-    float a = aD.y + uTime * 0.12;
-    p = vec3(r * cos(a), r * sin(a) * 0.94, 0.0);
-    br = b * (1.0 + 0.75 * cos(a));
-    col = mix(hot, warm, smoothstep(0.45, 0.8, r));
-  } else if (kind < 2.5) {
-    float f = fract(uTime * 0.08 + aS.x);
-    float rr = mix(2.6, 0.46, f * f);
-    float a = aD.y - f * 7.0 - uTime * 0.15;
-    p = T * vec3(rr * cos(a), aD.z * (1.0 - f), rr * sin(a));
-    br = b * smoothstep(0.0, 0.15, f) * (1.0 - smoothstep(0.85, 1.0, f)) * (0.35 + f);
-    col = mix(hot, warm, 1.0 - f);
-  } else {
-    p = vec3(r * cos(aD.y), r * sin(aD.y), 0.0);
-    br = b * (1.0 + 0.5 * cos(aD.y));
-    col = hot;
-  }
-
-  // 压暗高亮区，避免盖住叠在上面的文字：越靠近中心压得越多
-  br *= 0.55 * mix(0.6, 1.0, smoothstep(0.45, 1.4, length(p.xy)));
-
-  // 事件视界：位于黑洞后方、落在阴影圆内的粒子被吞没
-  if (p.z > 0.0) vis = smoothstep(0.36, 0.41, length(p.xy));
+/* ---------- D：浔阳江潮 ---------- */
+void river(out vec3 p, out vec3 col, out float br) {
+  float x = aD.x;
+  float depth = aD.y;
+  float t = uTime * 0.19;
+  float phase = x * 1.35 + depth * 7.3 + 0.72 * sin(x * 0.76 - depth * 3.4) - t;
+  float crest = pow(0.5 + 0.5 * sin(phase), 3.0);
+  float swell = 0.24 * sin(x * 0.83 + depth * 4.1 + t * 0.43);
+  p = vec3(x + 0.12 * cos(phase), swell + 0.61 * crest + depth * 0.78 + aD.z,
+           mix(-0.88, 1.38, depth));
+  float glint = smoothstep(0.55, 0.98, crest);
+  col = mix(vec3(0.13, 0.45, 0.52), vec3(0.70, 0.96, 0.91), glint);
+  br = aD.w * (0.38 + 1.65 * glint) * mix(1.1, 0.40, depth);
 }
 
 /* ---------- P：星球 ---------- */
@@ -107,7 +78,7 @@ float occluded(vec3 p) {
 void planet(out vec3 p, out vec3 col, out float br, out float vis) {
   float kind = floor(aP.w);
   float b = fract(aP.w);
-  mat3 axis = rotX(0.34) * rotZ(0.42);
+  mat3 axis = rotZ(0.52) * rotX(0.52);
   vec3 L = normalize(vec3(-0.8, 0.38, -0.48));
   vis = 1.0;
 
@@ -143,8 +114,8 @@ void planet(out vec3 p, out vec3 col, out float br, out float vis) {
     // 行星投在环上的影子
     float s = dot(p, L);
     float shadow = step(s, 0.0) * (1.0 - smoothstep(0.94, 1.06, length(p - s * L)));
-    col = vec3(0.76, 0.83, 0.96);
-    br = b * (1.0 - 0.88 * shadow) * 0.8;
+    col = mix(vec3(0.93, 0.83, 0.68), vec3(0.36, 0.75, 1.0), smoothstep(1.48, 2.16, r));
+    br = b * (1.0 - 0.88 * shadow) * (0.9 + 0.26 * cos(a));
   } else {
     float a = aP.z + uTime * 0.6;
     p = axis * rotX(aP.y) * vec3(aP.x * cos(a), 0.0, aP.x * sin(a));
@@ -172,8 +143,8 @@ void main() {
 
     vec3 pG; vec3 cG; float bG;
     galaxy(burst, pG, cG, bG);
-    vec3 pD; vec3 cD; float bD; float vD;
-    disc(pD, cD, bD, vD);
+    vec3 pD; vec3 cD; float bD;
+    river(pD, cD, bD);
     vec3 pP; vec3 cP; float bP; float vP;
     planet(pP, cP, bP, vP);
 
@@ -185,7 +156,7 @@ void main() {
 
     pos = mix(mix(pG, pD, k1), pP, k2);
     col = mix(mix(cG, cD, k1), cP, k2);
-    br = mix(mix(bG, bD * vD, k1), bP * vP, k2);
+    br = mix(mix(bG, bD, k1), bP * vP, k2);
     // 屏幕偏移用统一进度插值，避免不同粒子各自错位导致整团被横向抹开
     float g1 = smoothstep(0.0, 1.0, clamp(uProg, 0.0, 1.0));
     float g2 = smoothstep(0.0, 1.0, clamp(uProg - 1.0, 0.0, 1.0));
@@ -202,7 +173,7 @@ void main() {
       float spin = (a1 - a2 * 0.9) * diff;
       pos = rotX(tw * 0.55) * rotY(spin) * pos;
       vec3 dir = normalize(pos + vec3(0.0001, 0.0002, 0.0));
-      float swell = a1 * (0.45 + aS.x * 0.75) + a2 * (0.12 + aS.x * 0.3);
+      float swell = a1 * (0.55 + aS.x * 1.24) + a2 * (0.18 + aS.x * 0.65);
       pos += dir * swell;
       pos.y += a1 * (aS.y - 0.5) * 0.7;
       vec3 nz = vec3(
@@ -261,15 +232,22 @@ void main() {
   br *= 1.0 + mf * 1.4;
 
   // 点击冲击波
-  if (uRipple.z < 1.8) {
-    vec2 dr = sp - uRipple.xy;
-    float lr = length(dr);
-    float rad = uRipple.z * 1.15;
-    float q = (lr - rad) / 0.07;
-    float rf = exp(-q * q) * (1.0 - uRipple.z / 1.8) * (1.0 - star);
-    sp += dr / (lr + 0.0001) * rf * 0.06;
-    br *= 1.0 + rf * 2.2;
+  // 多个波纹互相独立，各自扩散到寿命结束
+  vec2 push = vec2(0.0);
+  float glow = 0.0;
+  for (int i = 0; i < 16; i++) {
+    vec3 rp = uRipple[i];
+    if (rp.z < 1.8) {
+      vec2 dr = sp - rp.xy;
+      float lr = length(dr);
+      float q = (lr - rp.z * 1.15) / 0.07;
+      float rf = exp(-q * q) * (1.0 - rp.z / 1.8) * (1.0 - star);
+      push += dr / (lr + 0.0001) * rf * 0.06;
+      glow += rf;
+    }
   }
+  sp += push;
+  br *= 1.0 + min(glow, 1.5) * 2.2;
   ndc = vec2(sp.x / uAspect, sp.y);
 
   float size = aS.z * uViewH * 0.5 * FOCAL / z * (star > 0.5 ? 1.0 : uScale);

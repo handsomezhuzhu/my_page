@@ -130,6 +130,93 @@
   }
 }
 
+html:has([data-intro="waiting"]) {
+  overflow: hidden;
+}
+
+[data-intro="waiting"] .scene-content {
+  visibility: hidden;
+}
+
+.scene-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--background);
+}
+
+[data-intro="leaving"] .scene-loader {
+  pointer-events: none;
+  opacity: 0;
+}
+
+.particle-track {
+  display: flex;
+  width: min(15rem, 56vw);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.particle-track i {
+  --drift: -5px;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.particle-track i:nth-child(2n) { --drift: 4px; }
+.particle-track i:nth-child(3n) { --drift: -2px; }
+.particle-track i:nth-child(5n) { --drift: 7px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  .scene-loader {
+    transition: opacity 640ms ease-in-out;
+  }
+
+  .particle-track {
+    transition: transform 640ms cubic-bezier(0.25, 0.55, 0.35, 1);
+  }
+
+  [data-intro="leaving"] .particle-track {
+    transform: scale(1.4, 1.8);
+  }
+
+  .particle-track i {
+    animation: particle-current 1.55s ease-in-out infinite;
+  }
+
+  .scene-reveal {
+    transition-property: opacity, translate;
+    transition-duration: 650ms;
+    transition-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
+  .scene-reveal[data-visible="false"],
+  [data-intro="waiting"] [data-stage="galaxy"] .scene-reveal {
+    opacity: 0;
+    translate: 0 1.35rem;
+  }
+
+  .scene-reveal:focus-within {
+    opacity: 1;
+    translate: none;
+    transition: none;
+  }
+
+  @keyframes particle-current {
+    0%, 100% { opacity: 0.23; transform: translateY(var(--drift)) scale(0.75); }
+    38% { opacity: 1; transform: translateY(0) scale(1.5); }
+    62% { opacity: 0.7; transform: translateY(0); }
+  }
+}
+
 /* ========== 底部倒三角滚动提示（与 9q.hk 一致） ========== */
 .scroll-cue {
   position: absolute;
