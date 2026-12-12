@@ -37,6 +37,9 @@
   ],
   "exclude": [
     "node_modules",
-    "out"
+    "out",
+    "out-prod",
+    "out-traditional",
+    "preview"
   ]
 }
