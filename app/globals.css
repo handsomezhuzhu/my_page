@@ -172,10 +172,6 @@ html:has([data-intro="waiting"]) {
 .particle-track i:nth-child(5n) { --drift: 7px; }
 
 @media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
-
   .scene-loader {
     transition: opacity 640ms ease-in-out;
   }

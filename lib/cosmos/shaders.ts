@@ -1,3 +1,12 @@
+import { homeLinks } from "../home-links"
+import { FEATURE_SHAPES } from "./feature-shapes"
+
+// 窄屏放大紧凑的造型，书页与波形需要保留两端的留白。
+const featureCases = homeLinks.map(({ shape }, i) => {
+  const scale = shape === "book" || shape === "pulse" ? "" : "p *= portraitScale;"
+  return `else if (index < ${i + 2}.5) { ${shape}(p, col, br); ${scale} }`
+}).join("\n  ")
+
 /**
  * 全部形态运算都在顶点着色器里完成：CPU 每帧只上传十几个 uniform，
  * 粒子数从旧方案的 ~2.7 万（CPU 光栅）提升到 20 万级，且帧时间几乎与滚动/形变无关。
@@ -20,10 +29,8 @@ uniform float uCam;
 uniform float uScale;
 uniform vec2 uTilt;
 uniform vec3 uMouse;
- uniform vec3 uRipple[16];
-uniform vec2 uOffG;
-uniform vec2 uOffD;
-uniform vec2 uOffP;
+uniform vec3 uRipple[16];
+uniform vec2 uOffset;
 
 varying vec3 vColor;
 varying float vAlpha;
@@ -70,6 +77,8 @@ void river(out vec3 p, out vec3 col, out float br) {
   col = mix(vec3(0.13, 0.45, 0.52), vec3(0.70, 0.96, 0.91), glint);
   br = aD.w * (0.38 + 1.65 * glint) * mix(1.1, 0.40, depth);
 }
+
+${FEATURE_SHAPES}
 
 /* ---------- P：星球 ---------- */
 float occluded(vec3 p) {
@@ -128,6 +137,21 @@ void planet(out vec3 p, out vec3 col, out float br, out float vis) {
   p *= PLANET;
 }
 
+// 目录顺序同时决定着色器分派顺序，避免增加链接时漏改索引。
+const float LAST_STAGE = ${homeLinks.length + 2}.0;
+
+void shape(float index, out vec3 p, out vec3 col, out float br) {
+  float portraitScale = 1.0 + 0.25 * (1.0 - smoothstep(0.46, 0.78, uAspect));
+  if (index < 0.5) galaxy(1.0, p, col, br);
+  else if (index < 1.5) river(p, col, br);
+  ${featureCases}
+  else {
+    float vis;
+    planet(p, col, br, vis);
+    br *= vis;
+  }
+}
+
 void main() {
   vec3 pos;
   vec3 col;
@@ -141,52 +165,60 @@ void main() {
     br = aG.w * (0.6 + 0.4 * sin(uTime * 1.7 + aS.x * 60.0));
     br *= smoothstep(0.4, 3.4, uIntro);
   } else {
-    float burst = 1.0;
+    // 使用整段共享的索引，停留时只计算当前形态，过渡时只计算相邻两种。
+    float stage = min(floor(uProg), LAST_STAGE - 1.0);
+    float phase = uProg - stage;
+    float delay = 0.16 + aD.y * 0.19 + aS.y * 0.09;
+    if (stage < 0.5) delay = clamp(aG.x / 3.0, 0.0, 1.0) * 0.35 + aS.x * 0.15;
+    float duration = stage < 0.5 ? 0.50 : 0.54;
+    // 让真正的星环先成形，球体随后聚拢。用独立的种子打散信封的直边。
+    if (stage == LAST_STAGE - 1.0) {
+      float ring = step(4.0, aP.w);
+      delay = mix(0.19, 0.16, ring) + mix(0.15, 0.08, ring) * fract(aG.y * 17.0);
+      duration = mix(0.54, 0.36, ring);
+    }
+    float k = smoothstep(delay, delay + duration, phase);
+    bool settled = phase >= 1.0 || (stage > 0.5 && phase > 0.982);
+    shape(settled ? stage + 1.0 : stage, pos, col, br);
+    if (!settled && (stage < 0.5 || phase > 0.15)) {
+      vec3 dst; vec3 c1; float b1;
+      shape(stage + 1.0, dst, c1, b1);
+      pos = mix(pos, dst, k);
+      col = mix(col, c1, k);
+      br = mix(br, b1, k);
+    }
+    off = uOffset;
 
-    vec3 pG; vec3 cG; float bG;
-    galaxy(burst, pG, cG, bG);
-    vec3 pD; vec3 cD; float bD;
-    river(pD, cD, bD);
-    vec3 pP; vec3 cP; float bP; float vP;
-    planet(pP, cP, bP, vP);
-
-    // 错峰：G→D 由内向外被卷走；D→P 随机凝聚
-    float d1 = clamp(aG.x / 3.0, 0.0, 1.0) * 0.35 + aS.x * 0.15;
-    float k1 = smoothstep(0.0, 1.0, clamp((uProg - d1) / 0.5, 0.0, 1.0));
-    float d2 = aS.y * 0.28;
-    float k2 = smoothstep(0.0, 1.0, clamp((uProg - 1.0 - d2) / 0.66, 0.0, 1.0));
-
-    pos = mix(mix(pG, pD, k1), pP, k2);
-    col = mix(mix(cG, cD, k1), cP, k2);
-    br = mix(mix(bG, bD, k1), bP * vP, k2);
-    // 屏幕偏移用统一进度插值，避免不同粒子各自错位导致整团被横向抹开
-    float g1 = smoothstep(0.0, 1.0, clamp(uProg, 0.0, 1.0));
-    float g2 = smoothstep(0.0, 1.0, clamp(uProg - 1.0, 0.0, 1.0));
-    off = mix(mix(uOffG, uOffD, g1), uOffP, g2);
-
-    // 宇宙风暴式过渡：粒子被甩出成一个巨大的旋转星云壳，绕大半圈后再收拢到新形态
-    float a1 = sin(PI * k1);
-    float a2 = sin(PI * k2);
-    float tw = a1 + a2;
+    float tw = sin(PI * k);
     if (tw > 0.001) {
-      // 差速旋转：内圈转得更多 → 整体被拧成一个清晰的巨大旋涡，而不是随机散开的雾
-      float rl = length(pos.xz);
-      float diff = 1.8 + 2.4 / (rl + 0.35) + aS.y * 0.6;
-      float spin = (a1 - a2 * 0.9) * diff;
-      pos = rotX(tw * 0.55) * rotY(spin) * pos;
-      vec3 dir = normalize(pos + vec3(0.0001, 0.0002, 0.0));
-      float swell = a1 * (0.55 + aS.x * 1.24) + a2 * (0.18 + aS.x * 0.65);
-      pos += dir * swell;
-      pos.y += a1 * (aS.y - 0.5) * 0.7;
-      vec3 nz = vec3(
-        sin(aS.x * 91.0 + uTime * 1.1),
-        sin(aS.y * 77.0 + uTime * 0.9),
-        sin((aS.x + aS.y) * 53.0 + uTime * 0.8)
-      );
-      pos += nz * (a1 * 0.26 + a2 * 0.12);
-      br *= 1.0 + tw * 1.1;
-      vec3 storm = mix(vec3(0.45, 0.78, 1.0), vec3(1.0, 0.72, 0.42), aS.x * a1 + (1.0 - aS.x) * a2 * 0.3);
-      col = mix(col, storm, min(1.0, tw) * 0.55);
+      if (uProg < 1.0) {
+        float spin = tw * (1.8 + 2.4 / (length(pos.xz) + 0.35) + aS.y * 0.6);
+        pos = rotX(tw * 0.55) * rotY(spin) * pos;
+        pos += normalize(pos + vec3(0.0001, 0.0002, 0.0)) * tw * (0.55 + aS.x * 1.24);
+        pos.y += tw * (aS.y - 0.5) * 0.7;
+        pos += 0.26 * tw * sin(vec3(aS.x * 91.0, aS.y * 77.0, (aS.x + aS.y) * 53.0)
+                               + uTime * vec3(1.1, 0.9, 0.8));
+        br *= 1.0 + tw * 1.1;
+        col = mix(col, mix(vec3(0.45, 0.78, 1.0), vec3(1.0, 0.72, 0.42), aS.x * tw), tw * 0.55);
+      } else if (uProg < 2.0) {
+        // 波峰先收成几束浮起的弦，再聚成立方体。每束用独立的相位。
+        float band = floor(aS.y * 7.0) / 6.0;
+        float phase = pos.x * 2.5 + band * PI + uTime * 0.48;
+        float wave = 0.62 + 0.32 * sin(phase) + 0.44 * (band - 0.5);
+        pos.y = mix(pos.y, wave + aD.z, tw * tw);
+        pos.z += tw * 0.38 * cos(phase);
+      } else if (stage < LAST_STAGE - 1.0) {
+        float phase = aS.x * 6.0 * PI + uTime * 0.36;
+        pos.y += tw * (0.10 + 0.46 * sin(phase) + (aS.y - 0.5) * 1.15);
+        pos.z += tw * 0.57 * cos(phase);
+        br *= 1.0 + 0.42 * tw;
+      } else {
+        // 沿各自通往行星的路径轻轻上扬，保留真实星环的间隙。
+        float drift = fract(aG.x * 43.0) - 0.5;
+        pos.y += tw * (0.26 + 0.83 * drift);
+        pos.z += tw * (aD.y - 0.5) * 0.72;
+        br *= 1.0 - 0.28 * tw;
+      }
     }
 
     // 开场：四周弥散的星尘沿螺旋轨迹向中心汇聚，核心先成形，旋臂最后卷入并减速落位
