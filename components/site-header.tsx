@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { SceneAnchor } from "./scene-anchor"
 
 export function SiteHeader() {
   const [time, setTime] = useState("")
@@ -32,20 +33,22 @@ export function SiteHeader() {
 
   return (
     <header className="fixed inset-x-0 top-0 z-20 flex items-center justify-between px-6 py-5 md:px-10">
-      <a href="#top" className="group flex items-center gap-3" aria-label="返回首页">
+      <SceneAnchor href="#top" className="group flex items-center gap-3" aria-label="返回首页">
         <span className="flex h-6 w-6 items-center justify-center border border-foreground/50 text-[11px] font-medium leading-none text-foreground/90 transition-colors group-hover:border-foreground">
           S
         </span>
         <span className="text-[11px] tracking-[0.35em] text-foreground/80 uppercase">
           Simon
         </span>
-      </a>
+      </SceneAnchor>
 
       <div className="flex items-center gap-3 font-mono text-[10px] tracking-[0.25em] text-muted-foreground/70 uppercase">
-        <span className="hidden sm:inline">Personal&nbsp;Homepage</span>
-        <span className="hidden h-3 w-px bg-border sm:inline" />
+        <SceneAnchor href="#links" aria-label="直达全部链接" className="-my-2.5 inline-flex min-h-11 items-center text-foreground/70 transition-colors hover:text-foreground">
+          Links ↓
+        </SceneAnchor>
+        <span className="h-3 w-px bg-border" />
         <span suppressHydrationWarning>{time || "00:00:00"}</span>
-        <span>{offset}</span>
+        <span className="hidden min-[360px]:inline">{offset}</span>
       </div>
     </header>
   )

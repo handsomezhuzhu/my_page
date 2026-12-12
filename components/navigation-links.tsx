@@ -1,15 +1,6 @@
 import { Reveal } from "@/components/reveal"
+import { homeLinks as links } from "@/lib/home-links"
 import type { CSSProperties } from "react"
-
-const links = [
-  { name: "GitHub", href: "https://github.com/handsomezhuzhu", description: "代码仓库" },
-  { name: "Blog", href: "https://zhuzihan.com", description: "技术博客" },
-  { name: "Rank", href: "https://rank.zhuzihan.com", description: "LLM 排行榜", isNew: true },
-  { name: "Home", href: "https://home.zhuzihan.com", description: "个人导航" },
-  { name: "Status", href: "https://status.zhuzihan.com/", description: "服务状态" },
-  { name: "File", href: "https://file.zhuzihan.com", description: "文件快递柜" },
-  { name: "Email", href: "mailto:zhuzihan@zhuzihan.com", description: "联系我" },
-]
 
 export function NavigationLinks() {
   return (
@@ -18,7 +9,7 @@ export function NavigationLinks() {
         <Reveal className="link-scroll-entry link-scroll-heading">
           <div className="mb-10 flex items-end justify-between gap-6">
             <h2 className="flex items-center gap-4 font-mono text-[10px] tracking-[0.4em] text-muted-foreground/80 uppercase">
-              <span className="link-scroll-rule h-px w-10 bg-foreground/30" />
+              <span className="h-px w-10 bg-foreground/30" />
               Links&nbsp;&nbsp;/&nbsp;&nbsp;链接
             </h2>
             <span className="font-mono text-[10px] tracking-[0.3em] text-muted-foreground/50">
@@ -44,7 +35,7 @@ export function NavigationLinks() {
                     {String(index + 1).padStart(2, "0")}
                   </span>
 
-                  <span className="font-serif text-2xl font-light tracking-[0.06em] text-foreground/85 transition-all duration-500 group-hover:translate-x-2 group-hover:text-foreground md:text-3xl">
+                  <span className="font-serif text-2xl font-light tracking-[0.06em] text-foreground/85 transition-all duration-500 group-hover:text-foreground md:text-3xl">
                     {link.name}
                   </span>
 
@@ -56,18 +47,18 @@ export function NavigationLinks() {
 
                   <span className="ml-auto flex items-baseline gap-4">
                     <span className="text-xs tracking-[0.15em] text-muted-foreground/60 transition-colors group-hover:text-muted-foreground">
-                      {link.description}
+                      {link.label}
                     </span>
                     <span
                       aria-hidden="true"
-                      className="text-sm text-muted-foreground/40 transition-all duration-500 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground"
+                      className="text-sm text-muted-foreground/40 transition-all duration-500 group-hover:-translate-y-0.5 group-hover:text-foreground"
                     >
                       ↗
                     </span>
                   </span>
 
                   {/* 悬停时底部光线 */}
-                  <span className="pointer-events-none absolute -bottom-px left-0 h-px w-0 bg-gradient-to-r from-foreground/60 to-transparent transition-all duration-700 group-hover:w-full" />
+                  <span className="pointer-events-none absolute -bottom-px left-0 h-px w-full bg-gradient-to-r from-foreground/60 to-transparent opacity-0 transition-opacity duration-700 group-hover:opacity-100" />
                 </a>
               </Reveal>
             </li>

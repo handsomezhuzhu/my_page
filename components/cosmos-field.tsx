@@ -4,16 +4,7 @@ import { useEffect, useRef } from "react"
 import { generateCosmos, STRIDE } from "@/lib/cosmos/generate"
 import { PARTICLE_FRAG, PARTICLE_VERT, QUAD_FRAG, QUAD_VERT } from "@/lib/cosmos/shaders"
 
-/**
- * 粒子宇宙（WebGL）—— 一条连续的叙事，而不是三张互相切换的图：
- *
- *   开场  暗处一团暖色星云慢慢亮起，旋转着舒展成旋涡星系，镜头平缓后拉 —— 没有闪白和震动。
- *   衔接  粒子被甩出成一个巨大的旋转星云壳，绕大半圈后收拢为黑洞吸积盘（事件视界 / 光子环 / 透镜光晕）。
- *   终章  吸积盘物质凝聚成一颗带环行星：程序化大陆、晨昏线、夜侧城市灯光、大气辉边、环影。
- *
- * 形态进度直接绑定滚动位置并做阻尼，滚到一半就停在半途 —— 过渡本身就是内容。
- */
-
+// 所有形态复用同一组顶点。滚动进度的整数部分对应场景，余数驱动相邻形态的过渡。
 const smoothstep = (t: number) => {
   const x = Math.min(1, Math.max(0, t))
   return x * x * (3 - 2 * x)
@@ -74,7 +65,7 @@ export function CosmosField({ onReady }: { onReady: () => void }) {
     }
     const pu = uniforms(pProg, [
       "uTime", "uProg", "uIntro", "uAspect", "uViewH", "uCam", "uScale", "uTilt",
-      "uMouse", "uRipple", "uOffG", "uOffD", "uOffP", "uGain",
+      "uMouse", "uRipple", "uOffset", "uGain",
     ])
     const qu = uniforms(qProg, [
       "uPass", "uAspect", "uCenter", "uFlash", "uShock", "uShockA", "uCore", "uStreak", "uTint",
@@ -103,22 +94,18 @@ export function CosmosField({ onReady }: { onReady: () => void }) {
     let H = 1
     let aspect = 1
     let scale = 1
-    const offG = [0, 0]
-    const offD = [0, 0]
-    const offP = [0, 0]
-    let anchors = [0, 1, 2]
+    const stages = Array.from(document.querySelectorAll<HTMLElement>("[data-stage]"))
+    let anchors: number[] = []
+    let offsets: number[][] = []
 
     const measure = () => {
-      const els = Array.from(document.querySelectorAll<HTMLElement>("[data-stage]"))
-      if (els.length >= 3) {
-        const y = window.scrollY
-        // 每段的「到位点」：Hero 顶部 / 座右铭居中 / 链接区居中
-        anchors = els.slice(0, 3).map((el, i) => {
-          const r = el.getBoundingClientRect()
-          if (i === 0) return 0
-          return Math.max(1, r.top + y + Math.min(r.height, H * 1.2) / 2 - H / 2)
-        })
-      }
+      const y = window.scrollY
+      anchors = stages.map((el, i) => {
+        const r = el.getBoundingClientRect()
+        if (i === 0) return 0
+        if (el.id === "links") return r.top + y
+        return r.top + y + Math.max(0, Math.min(r.height - H, H * 0.2)) / 2
+      })
     }
 
     const resize = () => {
@@ -134,12 +121,17 @@ export function CosmosField({ onReady }: { onReady: () => void }) {
 
       const portrait = aspect < 0.9
       scale = portrait ? Math.max(0.5, aspect * 1.1) : 1
-      offG[0] = portrait ? 0.12 : 0.36
-      offG[1] = portrait ? 0.24 : 0.18
-      offD[0] = 0
-      offD[1] = portrait ? -0.68 : -0.85
-      offP[0] = portrait ? 0.16 : 0.59
-      offP[1] = portrait ? 0.32 : 0
+      // 链接造型沿屏幕中轴构图，下方留给标题与按钮。
+      offsets = stages.map(({ dataset }) => {
+        switch (dataset.stage) {
+          case "galaxy": return portrait ? [0.12, 0.24] : [0.36, 0.18]
+          case "disc": return [0, portrait ? -0.68 : -0.85]
+          case "planet": return portrait ? [0.16, 0.32] : [0.59, 0]
+          case "book": return [0, H <= 720 ? 0.36 : 0.29]
+          case "sheets": return [0, H <= 720 ? 0.35 : 0.30]
+          default: return [0, H <= 720 ? 0.42 : 0.36]
+        }
+      })
       measure()
     }
 
@@ -221,6 +213,7 @@ export function CosmosField({ onReady }: { onReady: () => void }) {
     let last = start
     let time = 0
     let prog = -1
+    let previousTarget = -1
     let raf = 0
     let frameEma = 16
     let frames = 0
@@ -228,9 +221,12 @@ export function CosmosField({ onReady }: { onReady: () => void }) {
 
     const scrollProgress = () => {
       const y = window.scrollY
-      const [a0, a1, a2] = anchors
-      if (y <= a1) return (y - a0) / Math.max(1, a1 - a0)
-      return 1 + Math.min(1, (y - a1) / Math.max(1, a2 - a1))
+      for (let i = 1; i < anchors.length; i++) {
+        if (y < anchors[i]) {
+          return i - 1 + Math.max(0, y - anchors[i - 1]) / Math.max(1, anchors[i] - anchors[i - 1])
+        }
+      }
+      return anchors.length - 1
     }
 
     const frame = (now: number) => {
@@ -240,9 +236,13 @@ export function CosmosField({ onReady }: { onReady: () => void }) {
       last = now
       time += dt * (reduced ? 0.35 : 1)
 
-      const intro = reduced ? 99 : (now - start) / 1000
-      const target = Math.max(0, Math.min(2, scrollProgress()))
-      prog = prog < 0 ? target : prog + (target - prog) * Math.min(1, dt * (reduced ? 10 : 3.2))
+      const target = scrollProgress()
+      // 锚点直达或历史记录恢复时，画面与滚动位置同帧到位，不补播跳过的形态。
+      const jumped = Math.abs(target - previousTarget) > 0.8
+      previousTarget = target
+      prog = prog < 0 || reduced || jumped ? target : prog + (target - prog) * Math.min(1, dt * 4.5)
+      // 直接打开深层锚点时，开场星尘不再遮住链接造型。
+      const intro = reduced ? 99 : (now - start) / 1000 + INTRO_END * smoothstep(prog)
 
       mouse.s += (mouse.ts - mouse.s) * Math.min(1, dt * 3)
       if (tilt.spring) {
@@ -276,17 +276,13 @@ export function CosmosField({ onReady }: { onReady: () => void }) {
         cam = 4.1 + (3.4 - 4.1) * smoothstep(intro / INTRO_END)
       }
 
-      // 叠加层中心随形态迁移
-      const k1 = Math.min(1, Math.max(0, prog))
-      const k2 = Math.min(1, Math.max(0, prog - 1))
-      const cx = (offG[0] * (1 - k1) + offD[0] * k1) * (1 - k2) + offP[0] * k2
-      const cy = (offG[1] * (1 - k1) + offD[1] * k1) * (1 - k2) + offP[1] * k2
-      // 背景气辉：星系冷蓝 → 吸积盘暖 → 星球冷青
-      const tint = [
-        0.018 + 0.03 * k1 * (1 - k2),
-        0.03 + 0.008 * k1 * (1 - k2),
-        0.07 - 0.045 * k1 * (1 - k2),
-      ]
+      const stage = Math.min(Math.floor(prog), offsets.length - 2)
+      const blend = smoothstep((prog - stage - 0.18) / 0.76)
+      const from = offsets[stage]
+      const to = offsets[stage + 1]
+      const cx = from[0] + (to[0] - from[0]) * blend
+      const cy = from[1] + (to[1] - from[1]) * blend
+      const warm = smoothstep(1 - Math.abs(prog - 1)) * 0.65 + smoothstep(1 - Math.abs(prog - 3))
 
       gl.disable(gl.DEPTH_TEST)
 
@@ -299,7 +295,7 @@ export function CosmosField({ onReady }: { onReady: () => void }) {
       gl.vertexAttribPointer(qAttr, 2, gl.FLOAT, false, 0, 0)
       gl.uniform1f(qu.uAspect, aspect)
       gl.uniform2f(qu.uCenter, cx, cy)
-      gl.uniform3f(qu.uTint, tint[0], tint[1], tint[2])
+      gl.uniform3f(qu.uTint, 0.018 + 0.05 * warm, 0.03 + 0.008 * warm, 0.07 - 0.045 * warm)
       gl.uniform1f(qu.uPass, 0)
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
 
@@ -324,9 +320,7 @@ export function CosmosField({ onReady }: { onReady: () => void }) {
       gl.uniform2f(pu.uTilt, tilt.x + shake, tilt.y + shake * 0.6)
       gl.uniform3f(pu.uMouse, mouse.x, mouse.y, mouse.s)
       gl.uniform3fv(pu.uRipple, ripples)
-      gl.uniform2f(pu.uOffG, offG[0], offG[1])
-      gl.uniform2f(pu.uOffD, offD[0], offD[1])
-      gl.uniform2f(pu.uOffP, offP[0], offP[1])
+      gl.uniform2f(pu.uOffset, cx, cy)
       // 粒子总数变化时保持整体亮度一致
       gl.uniform1f(pu.uGain, 0.78 * Math.sqrt(220_000 / drawCount) * (isMobile ? 1.15 : 1))
       gl.drawArrays(gl.POINTS, 0, drawCount)

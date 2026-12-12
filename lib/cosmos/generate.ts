@@ -2,12 +2,10 @@
  * 粒子宇宙数据烘焙 —— 每个粒子同时持有三套「形态坐标」，GPU 在顶点着色器里按滚动进度插值。
  *
  *   G 星系（Hero）：双旋臂对数螺旋 + 暖色核球 + 青色恒星形成区 + 尘埃盘 + 晕
- *   D 吸积盘（Motto）：黑洞事件视界 + 光子环 + 引力透镜光晕 + 多普勒增亮吸积盘 + 螺旋落入流
+ *   D 江潮（Motto）：横向坐标、纵深、浪花偏差和亮度
  *   P 星球（Links）：程序化大陆的点阵行星 + 夜侧城市灯光 + 大气辉边 + 行星环 + 卫星
  *
- * 每个 vec4 的 w 分量编码「类别 + 亮度」：floor(w) = 类别，fract(w) = 亮度，节省一个 attribute。
- * 星系与吸积盘按半径排序后一一对应：核球 → 光子环、外旋臂 → 外盘，坍缩过程是有方向的引力塌缩，
- * 而不是随机互换位置的「溶解」。星球序列独立打乱，凝聚过程呈现弥散的星云收拢感。
+ * 七个链接场景共用 D 的采样和 S 的随机数，在着色器中生成，无需增加顶点数据。
  */
 
 export type CosmosData = {
@@ -233,12 +231,12 @@ export function generateCosmos(N: number): CosmosData {
   }
   const p = planetPoints(nBody)
 
-  // 将星系半径与江面横坐标配对，让潮水随滚动从一侧铺开。
+  // 按江面纵深配对星系半径，让潮水沿远近展开。
   const gi = new Uint32Array(nBody)
   const di = new Uint32Array(nBody)
   for (let i = 0; i < nBody; i++) gi[i] = di[i] = i
   gi.sort((a, b) => g[a * 4] - g[b * 4])
-  di.sort((a, b) => d[a * 4] - d[b * 4])
+  di.sort((a, b) => d[a * 4 + 1] - d[b * 4 + 1])
 
   // 联合乱序（含背景星），保证自适应降级时截断任意前缀都是均匀抽样
   const order = new Uint32Array(N)

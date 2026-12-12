@@ -1,4 +1,40 @@
+.feature-frame {
+  padding: 58svh 1.5rem max(6rem, 11svh);
+  pointer-events: none;
+}
+
+.feature-frame a {
+  pointer-events: auto;
+}
+
+.feature-label, .feature-action {
+  color: var(--feature-accent);
+}
+
+.feature-title {
+  font-size: clamp(3rem, min(14vw, 9svh), 6.5rem);
+}
+
+@media (max-height: 720px) {
+  .feature-frame { padding-block: 52svh 5rem; }
+  .feature-title h2 { margin-block: 0.65rem; }
+}
+
+@media (max-height: 569px) {
+  .feature-frame { padding-block: 50svh 3rem; }
+  .feature-title h2 { margin-block: 0.35rem; font-size: 2.25rem; }
+  .feature-action a { margin-top: 0.25rem; }
+  .scene-frame-motto { padding-block: 3.5rem; }
+  :is(.feature-frame, .scene-frame-motto) .scroll-cue { bottom: 0.25rem; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 420ms;
+    animation-timing-function: ease-in-out;
+  }
+
   @supports (animation-timeline: view()) and (animation-range: entry 0% cover 38%) {
     .scroll-scenes {
       overflow-x: clip;
@@ -20,7 +56,6 @@
 
     .hero-title-word {
       display: inline-block;
-      --word-x: -0.95em;
       --word-y: -1.3em;
       animation: scene-word-exit linear both;
       animation-timeline: --hero-stage;
@@ -28,7 +63,6 @@
     }
 
     .hero-title-word:last-child {
-      --word-x: 0.95em;
       --word-y: 1.3em;
     }
 
@@ -144,24 +178,47 @@
         animation-timeline: --motto-stage;
         animation-range: entry 74% entry 100%;
       }
+
+      .feature-stage {
+        display: flow-root;
+        min-height: 168svh;
+        view-timeline: --feature block;
+      }
+
+      .feature-frame {
+        position: sticky;
+        top: 0;
+        margin-top: -75svh;
+        animation: scene-feature-exit ease-in-out both;
+        animation-timeline: --feature;
+        animation-range: contain 86% exit 30%;
+      }
+
+      .feature-frame .scene-reveal:not(:focus-within) {
+        animation: scene-verse-enter cubic-bezier(0.25, 0.35, 0.25, 1) both;
+        animation-timeline: --feature;
+        animation-range: entry var(--start, 28%) entry var(--end, 65%);
+        transition: none;
+      }
+
+      .feature-title { --start: 34%; --end: 76%; }
+      .feature-action { --start: 45%; --end: 86%; }
+      .feature-frame .scroll-cue { --start: 66%; --end: 100%; }
     }
 
     .scene-reveal.link-scroll-entry:not(:focus-within) {
-      --scene-enter-x: max(-10vw, -8rem);
       animation: scene-row-enter linear both;
       animation-timeline: view(block);
       animation-range: cover 0% cover 29%;
       transition: none;
     }
 
-    .link-scroll-rule {
-      transform-origin: left;
-      animation: scene-rule-open linear both;
-      animation-timeline: view(block);
-      animation-range: entry 0% cover 29%;
-    }
-
     @media (min-height: 720px) {
+      /* 锚点落在第七行入场完成后，手动滚动仍走完整段动画。 */
+      #links {
+        scroll-margin-block-start: -52svh;
+      }
+
       .link-scroll-track {
         min-height: 160svh;
         view-timeline: --directory-track block;
@@ -174,28 +231,16 @@
       }
 
       .link-scroll-frame .scene-reveal.link-scroll-entry:not(:focus-within) {
-        --scene-enter-x: clamp(2.25rem, 17vw, 15rem);
         animation-timeline: --directory-track;
         animation-range: contain var(--link-enter-at, 0%) contain var(--link-settled-at, 25%);
       }
 
       .link-scroll-frame .scene-reveal.link-scroll-heading:not(:focus-within) {
-        animation-range: entry 74% contain 13%;
+        animation-range: entry 36% entry 96%;
       }
 
       .link-scroll-frame li:first-child > .scene-reveal.link-scroll-entry:not(:focus-within) {
-        animation-range: entry 90% contain var(--link-settled-at);
-      }
-
-      .link-scroll-rule {
-        animation-timeline: --directory-track;
-        animation-range: entry 86% contain 16%;
-      }
-    }
-
-    @media (min-height: 720px) and (max-width: 600px) {
-      .link-scroll-frame .scene-reveal.link-scroll-entry:not(:focus-within) {
-        --scene-enter-x: clamp(1.25rem, 9vw, 2.75rem);
+        animation-range: entry 76% contain var(--link-settled-at);
       }
     }
 
@@ -206,16 +251,16 @@
 
     @keyframes scene-word-exit {
       from { opacity: 1; translate: none; }
-      to { opacity: 0; translate: var(--word-x) var(--word-y); }
+      to { opacity: 0; translate: 0 var(--word-y); }
     }
 
     @keyframes scene-verse-enter {
-      from { opacity: 0; translate: 0 clamp(3rem, 12svh, 8rem); }
+      from { opacity: 0; visibility: hidden; translate: 0 clamp(3rem, 12svh, 8rem); }
       to { opacity: 1; translate: none; }
     }
 
     @keyframes scene-row-enter {
-      from { opacity: 0.04; translate: var(--scene-enter-x) 1.6rem; }
+      from { opacity: 0; visibility: hidden; translate: 0 clamp(2.5rem, 8svh, 6rem); }
       to { opacity: 1; translate: none; }
     }
 
@@ -224,9 +269,9 @@
       to { opacity: 0; visibility: hidden; }
     }
 
-    @keyframes scene-rule-open {
-      from { transform: scaleX(0); }
-      to { transform: scaleX(1); }
+    @keyframes scene-feature-exit {
+      from { opacity: 1; translate: none; }
+      to { opacity: 0; translate: 0 -8svh; visibility: hidden; }
     }
   }
 }
