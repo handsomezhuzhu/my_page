@@ -73,7 +73,7 @@ export function CosmosField({ onReady }: { onReady: () => void }) {
 
     /* ---------------- 数据 ---------------- */
 
-    let total = isMobile ? (cores >= 6 ? 112_000 : 72_000) : cores >= 8 ? 320_000 : 190_000
+    let total = isMobile ? (cores >= 6 ? 140_000 : 90_000) : cores >= 8 ? 320_000 : 190_000
     if (reduced) total = Math.round(total * 0.5)
     let capacity = total
     let drawCount = 0
@@ -374,7 +374,7 @@ export function CosmosField({ onReady }: { onReady: () => void }) {
     canvas.addEventListener("webglcontextlost", onLost)
     const begin = (data: Float32Array) => {
       capacity = data.length / STRIDE
-      drawCount = Math.min(capacity, isMobile ? 24_000 : 64_000)
+      drawCount = Math.min(capacity, isMobile ? 30_000 : 64_000)
       gl.bindBuffer(gl.ARRAY_BUFFER, pBuf)
       gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
       start = last = performance.now()
