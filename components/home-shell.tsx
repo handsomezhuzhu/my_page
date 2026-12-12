@@ -2,18 +2,13 @@ import { SceneIntro } from "@/components/scene-intro"
 import { SiteHeader } from "@/components/site-header"
 import { HeroSection } from "@/components/hero-section"
 import { MottoSection } from "@/components/motto-section"
+import { FeatureSections } from "@/components/feature-sections"
 import { NavigationLinks } from "@/components/navigation-links"
 import { Footer } from "@/components/footer"
 
-/**
- * 滚动连续驱动粒子宇宙（data-stage 为形态锚点）：
- *   Hero → 星系（开场大爆炸）
- *   座右铭 → 黑洞吸积盘
- *   链接 → 带环行星
- */
 export function HomeShell() {
   return (
-    <main id="top" className="scroll-scenes relative bg-background text-foreground">
+    <main id="top" tabIndex={-1} className="scroll-scenes relative bg-background text-foreground outline-none">
       <SceneIntro>
 
         {/* 暗角，保证文字可读性 */}
@@ -28,11 +23,13 @@ export function HomeShell() {
           <HeroSection />
         </section>
 
-        <section data-stage="disc" id="motto">
+        <section data-stage="disc" id="motto" tabIndex={-1} className="outline-none">
           <MottoSection />
         </section>
 
-        <section data-stage="planet" id="links">
+        <FeatureSections />
+
+        <section data-stage="planet" id="links" tabIndex={-1} className="outline-none">
           <div className="link-scroll-track">
             <NavigationLinks />
           </div>

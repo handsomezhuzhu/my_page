@@ -32,7 +32,7 @@ export function MottoSection() {
           <span className="h-px w-10 bg-foreground/25" />
         </cite>
       </Reveal>
-      <ScrollCue href="#links" label="查看链接" delay={430} />
+      <ScrollCue href="#github" label="查看代码仓库" delay={430} />
     </div>
   )
 }
