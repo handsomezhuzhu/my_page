@@ -1,9 +1,10 @@
 import type React from "react"
 import type { Metadata } from "next"
 import { Geist, Geist_Mono, Noto_Serif_TC } from "next/font/google"
-import { Analytics } from "@vercel/analytics/next"
 import "./globals.css"
 import "./scene-transitions.css"
+
+const favicon = `${process.env.NEXT_PUBLIC_BASEPATH ?? ""}/favicon.ico`
 
 const geistSans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" })
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" })
@@ -19,8 +20,8 @@ export const metadata: Metadata = {
   title: "SIMON ZHU",
   description: "同是天涯淪落人，相逢何必曾相識",
   icons: {
-    icon: "/favicon.ico",
-    apple: "/favicon.ico",
+    icon: favicon,
+    apple: favicon,
   },
 }
 
@@ -35,7 +36,6 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} ${notoSerifTC.variable} font-serif antialiased`}
       >
         {children}
-        <Analytics />
       </body>
     </html>
   )
