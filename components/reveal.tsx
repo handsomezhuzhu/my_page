@@ -1,36 +1,47 @@
 "use client"
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 
 type RevealProps = {
   children: ReactNode
   className?: string
   /** 进入视口后的延迟（ms） */
   delay?: number
-  trackHero?: boolean
-  edge?: boolean
 }
 
-/** 按滚动方向揭幕；监听静止的外层，避免动画触发自身的出入场。 */
-export function Reveal({ children, className = "", delay = 0, trackHero = false, edge = false }: RevealProps) {
+/** 滚动进入视口时淡入上移的容器 */
+export function Reveal({ children, className = "", delay = 0 }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null)
-  const [phase, setPhase] = useState<"below" | "above" | "in" | "ready">("ready")
+  const [visible, setVisible] = useState(false)
 
   useEffect(() => {
-    const target = trackHero ? document.querySelector('[data-stage="galaxy"]') : ref.current
-    if (!target || !("IntersectionObserver" in window)) {
-      setPhase("in")
+    const el = ref.current
+    if (!el) return
+    if (!("IntersectionObserver" in window)) {
+      setVisible(true)
       return
     }
-    setPhase("below")
-    const observer = new IntersectionObserver(([entry]) => {
-      setPhase(entry.isIntersecting ? "in" : entry.boundingClientRect.bottom < window.innerHeight / 2 ? "above" : "below")
-    }, { rootMargin: edge ? "-9% 0px 0px" : "-17% 0px -17%" })
-    observer.observe(target)
-    return () => observer.disconnect()
-  }, [trackHero, edge])
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true)
+          io.disconnect()
+        }
+      },
+      { threshold: 0.18 },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
 
-  return <div ref={ref} className={`text-reveal ${className}`} data-phase={phase} style={{ "--reveal-delay": `${delay * 1.4}ms` } as CSSProperties}>
-    <div className="text-reveal-content">{children}</div>
-  </div>
+  return (
+    <div
+      ref={ref}
+      className={`scene-reveal ${className}`}
+      data-visible={visible}
+      style={{ transitionDelay: `${delay}ms` }}
+    >
+      {children}
+    </div>
+  )
 }

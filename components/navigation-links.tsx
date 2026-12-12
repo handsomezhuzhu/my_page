@@ -1,3 +1,6 @@
+import { Reveal } from "@/components/reveal"
+import type { CSSProperties } from "react"
+
 const links = [
   { name: "GitHub", href: "https://github.com/handsomezhuzhu", description: "程式碼倉庫" },
   { name: "Blog", href: "https://zhuzihan.com", description: "技術網誌" },
@@ -10,23 +13,27 @@ const links = [
 
 export function NavigationLinks() {
   return (
-    <div className="relative z-10 flex min-h-svh flex-col justify-center px-6 py-24 md:px-10 lg:px-16">
+    <div className="link-scroll-frame relative z-10 flex min-h-svh flex-col justify-center px-6 py-24 md:px-10 lg:px-16">
       <div className="w-full max-w-2xl">
-        <div data-scrub="heading">
+        <Reveal className="link-scroll-entry link-scroll-heading">
           <div className="mb-10 flex items-end justify-between gap-6">
             <h2 className="flex items-center gap-4 font-mono text-[10px] tracking-[0.4em] text-muted-foreground/80 uppercase">
-              <span className="h-px w-10 bg-foreground/30" />
+              <span className="link-scroll-rule h-px w-10 bg-foreground/30" />
               Links&nbsp;&nbsp;/&nbsp;&nbsp;連結
             </h2>
             <span className="font-mono text-[10px] tracking-[0.3em] text-muted-foreground/50">
               ({String(links.length).padStart(2, "0")})
             </span>
           </div>
-        </div>
+        </Reveal>
 
         <ul>
           {links.map((link, index) => (
-            <li key={link.name} data-scrub="link">
+            <li key={link.name} style={{
+              "--link-enter-at": `${Math.max(0, index * 10 - 3)}%`,
+              "--link-settled-at": `${Math.max(0, index * 10 - 3) + 25}%`,
+            } as CSSProperties}>
+              <Reveal delay={Math.min(230, 70 + index * 35)} className="link-scroll-entry">
                 <a
                   href={link.href}
                   target={link.href.startsWith("mailto:") ? undefined : "_blank"}
@@ -62,6 +69,7 @@ export function NavigationLinks() {
                   {/* 悬停时底部光线 */}
                   <span className="pointer-events-none absolute -bottom-px left-0 h-px w-0 bg-gradient-to-r from-foreground/60 to-transparent transition-all duration-700 group-hover:w-full" />
                 </a>
+              </Reveal>
             </li>
           ))}
         </ul>
