@@ -3,8 +3,8 @@ import { ScrollCue } from "@/components/scroll-cue"
 
 export function HeroSection() {
   return (
-    <div className="relative z-10 flex min-h-svh flex-col justify-center px-6 md:px-10 lg:px-16">
-      <div className="on-particles max-w-2xl -translate-y-6 md:-translate-y-10">
+    <div className="scene-frame-hero relative z-10 flex min-h-svh flex-col justify-center px-6 md:px-10 lg:px-16">
+      <div className="hero-scroll-copy on-particles max-w-2xl -translate-y-6 md:-translate-y-10">
         <Reveal>
           <p className="mb-8 flex items-center gap-4 font-mono text-[10px] tracking-[0.4em] text-muted-foreground/80 uppercase">
             <span className="h-px w-10 bg-foreground/30" />
@@ -14,7 +14,9 @@ export function HeroSection() {
 
         <Reveal delay={110}>
           <h1 className="font-serif text-[12vw] leading-[0.95] font-light tracking-[0.08em] text-foreground sm:text-6xl md:text-7xl lg:text-8xl">
-            SIMON&nbsp;ZHU
+            <span className="hero-title-word">SIMON</span>
+            &nbsp;
+            <span className="hero-title-word">ZHU</span>
           </h1>
         </Reveal>
 

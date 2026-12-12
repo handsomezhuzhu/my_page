@@ -1,4 +1,5 @@
 import { Reveal } from "@/components/reveal"
+import type { CSSProperties } from "react"
 
 const links = [
   { name: "GitHub", href: "https://github.com/handsomezhuzhu", description: "代码仓库" },
@@ -12,12 +13,12 @@ const links = [
 
 export function NavigationLinks() {
   return (
-    <div className="relative z-10 flex min-h-svh flex-col justify-center px-6 py-24 md:px-10 lg:px-16">
+    <div className="link-scroll-frame relative z-10 flex min-h-svh flex-col justify-center px-6 py-24 md:px-10 lg:px-16">
       <div className="w-full max-w-2xl">
-        <Reveal>
+        <Reveal className="link-scroll-entry link-scroll-heading">
           <div className="mb-10 flex items-end justify-between gap-6">
             <h2 className="flex items-center gap-4 font-mono text-[10px] tracking-[0.4em] text-muted-foreground/80 uppercase">
-              <span className="h-px w-10 bg-foreground/30" />
+              <span className="link-scroll-rule h-px w-10 bg-foreground/30" />
               Links&nbsp;&nbsp;/&nbsp;&nbsp;链接
             </h2>
             <span className="font-mono text-[10px] tracking-[0.3em] text-muted-foreground/50">
@@ -28,8 +29,11 @@ export function NavigationLinks() {
 
         <ul>
           {links.map((link, index) => (
-            <li key={link.name}>
-              <Reveal delay={Math.min(230, 70 + index * 35)}>
+            <li key={link.name} style={{
+              "--link-enter-at": `${Math.max(0, index * 10 - 3)}%`,
+              "--link-settled-at": `${Math.max(0, index * 10 - 3) + 25}%`,
+            } as CSSProperties}>
+              <Reveal delay={Math.min(230, 70 + index * 35)} className="link-scroll-entry">
                 <a
                   href={link.href}
                   target={link.href.startsWith("mailto:") ? undefined : "_blank"}

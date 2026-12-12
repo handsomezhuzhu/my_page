@@ -13,7 +13,7 @@ import { Footer } from "@/components/footer"
  */
 export function HomeShell() {
   return (
-    <main id="top" className="relative bg-background text-foreground">
+    <main id="top" className="scroll-scenes relative bg-background text-foreground">
       <SceneIntro>
 
         {/* 暗角，保证文字可读性 */}
@@ -33,7 +33,9 @@ export function HomeShell() {
         </section>
 
         <section data-stage="planet" id="links">
-          <NavigationLinks />
+          <div className="link-scroll-track">
+            <NavigationLinks />
+          </div>
           <Footer />
         </section>
       </SceneIntro>
