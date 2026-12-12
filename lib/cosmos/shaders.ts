@@ -31,6 +31,7 @@ varying float vAlpha;
 const float PI = 3.14159265;
 const float FOCAL = 1.6;
 const float PLANET = 1.15;
+const float ROTATION_RATE = 1.2;
 
 mat3 rotX(float a) { float c = cos(a), s = sin(a); return mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c); }
 mat3 rotY(float a) { float c = cos(a), s = sin(a); return mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c); }
@@ -43,7 +44,7 @@ void galaxy(float burst, out vec3 p, out vec3 col, out float br) {
   // 开场：旋臂从轻轻拧紧的状态缓慢舒展开
   float unwind = 1.0 - burst;
   unwind = unwind * unwind * 3.2 / (r + 0.4);
-  float a = aG.y - uTime * (0.085 + 0.06 / (r + 0.35)) + unwind;
+  float a = aG.y - (uTime * ROTATION_RATE) * (0.085 + 0.06 / (r + 0.35)) + unwind;
   p = vec3(r * cos(a), aG.z, r * sin(a));
   p = rotZ(0.48) * rotX(0.57) * p * 1.32;
 
@@ -78,13 +79,14 @@ float occluded(vec3 p) {
 void planet(out vec3 p, out vec3 col, out float br, out float vis) {
   float kind = floor(aP.w);
   float b = fract(aP.w);
+  float spinTime = uTime * ROTATION_RATE;
   mat3 axis = rotZ(0.52) * rotX(0.52);
   vec3 L = normalize(vec3(-0.8, 0.38, -0.48));
   vis = 1.0;
 
   if (kind < 3.5) {
     float rad = length(aP.xyz);
-    vec3 n = axis * (rotY(uTime * 0.22) * (aP.xyz / rad));
+    vec3 n = axis * (rotY(spinTime * 0.22) * (aP.xyz / rad));
     p = n * rad;
     float facing = -n.z;
     float lit = dot(n, L);
@@ -108,7 +110,7 @@ void planet(out vec3 p, out vec3 col, out float br, out float vis) {
     }
   } else if (kind < 4.5) {
     float r = aP.x;
-    float a = aP.y - uTime * 0.2 * pow(r, -1.5);
+    float a = aP.y - spinTime * 0.2 * pow(r, -1.5);
     p = axis * vec3(r * cos(a), aP.z, r * sin(a));
     vis = 1.0 - occluded(p);
     // 行星投在环上的影子
@@ -117,7 +119,7 @@ void planet(out vec3 p, out vec3 col, out float br, out float vis) {
     col = mix(vec3(0.93, 0.83, 0.68), vec3(0.36, 0.75, 1.0), smoothstep(1.48, 2.16, r));
     br = b * (1.0 - 0.88 * shadow) * (0.9 + 0.26 * cos(a));
   } else {
-    float a = aP.z + uTime * 0.6;
+    float a = aP.z + spinTime * 0.6;
     p = axis * rotX(aP.y) * vec3(aP.x * cos(a), 0.0, aP.x * sin(a));
     vis = 1.0 - occluded(p);
     col = vec3(0.45, 0.92, 1.0);

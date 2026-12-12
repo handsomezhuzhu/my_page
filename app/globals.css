@@ -130,6 +130,93 @@
   }
 }
 
+html:has([data-intro="waiting"]) {
+  overflow: hidden;
+}
+
+[data-intro="waiting"] .scene-content {
+  visibility: hidden;
+}
+
+.scene-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--background);
+}
+
+[data-intro="leaving"] .scene-loader {
+  pointer-events: none;
+  opacity: 0;
+}
+
+.particle-track {
+  display: flex;
+  width: min(15rem, 56vw);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.particle-track i {
+  --drift: -5px;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.particle-track i:nth-child(2n) { --drift: 4px; }
+.particle-track i:nth-child(3n) { --drift: -2px; }
+.particle-track i:nth-child(5n) { --drift: 7px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  .scene-loader {
+    transition: opacity 640ms ease-in-out;
+  }
+
+  .particle-track {
+    transition: transform 640ms cubic-bezier(0.25, 0.55, 0.35, 1);
+  }
+
+  [data-intro="leaving"] .particle-track {
+    transform: scale(1.4, 1.8);
+  }
+
+  .particle-track i {
+    animation: particle-current 1.55s ease-in-out infinite;
+  }
+
+  .scene-reveal {
+    transition-property: opacity, translate;
+    transition-duration: 650ms;
+    transition-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
+  .scene-reveal[data-visible="false"],
+  [data-intro="waiting"] [data-stage="galaxy"] .scene-reveal {
+    opacity: 0;
+    translate: 0 1.35rem;
+  }
+
+  .scene-reveal:focus-within {
+    opacity: 1;
+    translate: none;
+    transition: none;
+  }
+
+  @keyframes particle-current {
+    0%, 100% { opacity: 0.23; transform: translateY(var(--drift)) scale(0.75); }
+    38% { opacity: 1; transform: translateY(0) scale(1.5); }
+    62% { opacity: 0.7; transform: translateY(0); }
+  }
+}
+
 /* ========== 底部倒三角滚动提示（与 9q.hk 一致） ========== */
 .scroll-cue {
   position: absolute;
@@ -179,100 +266,20 @@
     0 0 34px rgba(0, 0, 0, 0.7);
 }
 
-/* 首屏 HTML 在 React 接管前已经可绘制，初始帧必须与入场起点一致。 */
-@media (prefers-reduced-motion: no-preference) {
-  :is(header, [data-stage="galaxy"]) .text-reveal[data-phase="ready"]:not(:focus-within) > .text-reveal-content {
-    opacity: 0;
-    transform: translateY(34px) skewY(2deg);
-    filter: blur(6px);
-    pointer-events: none;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .text-reveal-content {
-    transition: opacity 360ms ease, transform 540ms cubic-bezier(.2,.76,.18,1), filter 430ms ease;
-    transform-origin: left center;
-  }
-  .text-reveal:is([data-phase="above"], [data-phase="below"]):not(:focus-within) > .text-reveal-content {
-    opacity: 0;
-    filter: blur(5px);
-    pointer-events: none;
-    transform: translate3d(0, 19px, 0) skewX(-4deg);
-  }
-  .text-reveal[data-phase="above"]:not(:focus-within) > .text-reveal-content {
-    transform: translate3d(0, -15px, 0) skewX(3deg);
-  }
-  .text-reveal[data-phase="in"] > .text-reveal-content {
-    animation: type-arrive 1650ms cubic-bezier(.18,.64,.22,1) var(--reveal-delay) backwards;
-  }
-  @keyframes type-arrive {
-    from { opacity: 0; transform: translateY(34px) skewY(2deg); filter: blur(6px); }
-    to { opacity: 1; transform: none; filter: none; }
-  }
-  #motto { min-height: 160svh; }
-  .motto-frame { position: sticky; top: 0; }
-  .poem-glyph {
-    --ink: clamp(0, (var(--progress, 1) * 16 - var(--beat)) / 3, 1);
-    display: inline-block;
-    opacity: var(--ink);
-    transform: translateY(calc((1 - var(--ink)) * .65em));
-  }
-  [data-scrub]:not([data-scrub="poem"]):not(:focus-within) {
-    opacity: var(--progress, 1);
-  }
-  [data-scrub]:not([data-scrub="poem"]):not(:focus-within) > * {
-    translate: 0 calc((1 - var(--progress, 1)) * 24px);
-  }
-  .text-reveal:focus-within > .text-reveal-content { transition: none; animation: none; }
-}
-
-html:has([data-intro="waiting"]) { overflow: hidden; }
-[data-intro="waiting"] .scene-content { visibility: hidden; }
-[data-intro="waiting"] .text-reveal .text-reveal-content { animation: none; }
-[data-scrub="poem"] > p { font-size: clamp(1.8rem, min(10.3vw, 9svh), 5.5rem); }
-.particle-track { display: flex; align-items: center; justify-content: space-between; width: min(15rem, 64vw); height: 2rem; }
-.particle-track i { --drift: -5px; width: 2px; height: 2px; border-radius: 50%; background: currentColor; }
-.particle-track i:nth-child(2n) { --drift: 4px; }
-.particle-track i:nth-child(3n) { --drift: -2px; }
-.particle-track i:nth-child(5n) { --drift: 7px; }
-@media (prefers-reduced-motion: no-preference) {
-  .particle-track i { animation: particle-current 1.55s ease-in-out infinite; }
-  @keyframes particle-current {
-    0%, 100% { opacity: .23; transform: translateY(var(--drift)) scale(.75); }
-    38% { opacity: 1; transform: translateY(0) scale(1.5); }
-    62% { opacity: .7; transform: translateY(0); }
-  }
-  [data-stage="planet"] [data-scrub="link"]:not(:focus-within) > a {
-    translate: calc((1 - var(--progress, 1)) * -2.4rem) calc((1 - var(--progress, 1)) * 3rem);
-    clip-path: inset(0 calc((1 - var(--progress, 1)) * 62%) 0 0);
-  }
-}
-
 @media (max-width: 767px), (pointer: coarse) and (max-height: 540px) {
-  .scene-content { --gutter: clamp(1rem, 5vw, 2rem); }
-  .scene-content :is(header, [data-stage] > div, footer) {
-    padding-left: max(var(--gutter), env(safe-area-inset-left));
-    padding-right: max(var(--gutter), env(safe-area-inset-right));
+  .scene-content :is(header, .scene-frame-hero, .scene-frame-motto, .link-scroll-frame, footer) {
+    padding-left: max(1.5rem, env(safe-area-inset-left));
+    padding-right: max(1.5rem, env(safe-area-inset-right));
   }
   .scene-content header { padding-top: max(.5rem, env(safe-area-inset-top)); padding-bottom: .5rem; }
   .scene-content header a { min-height: 44px; }
-  .particle-track { width: clamp(9rem, 48vw, 13rem); }
-  [data-stage="galaxy"] h1 { font-size: clamp(2.5rem, 13vw, 4.75rem); }
-  [data-stage="galaxy"] .on-particles { translate: 0 8svh; }
-  [data-scrub="poem"] > p { font-size: min(10.6vw, 9svh, 3.75rem); letter-spacing: .06em; white-space: nowrap; }
-  [data-stage="planet"] > div { padding-block: clamp(3rem, 8svh, 5rem); }
-  [data-scrub="link"] a { gap: clamp(.5rem, 2.8vw, 1rem); align-items: center; min-height: 56px; padding-block: .85rem; }
-  [data-scrub="link"] .ml-auto { gap: .5rem; }
-  [data-scrub="link"] .ml-auto > span:first-child { letter-spacing: .04em; color: var(--muted-foreground); }
+  .link-scroll-entry a { gap: clamp(.5rem, 2.8vw, 1rem); align-items: center; min-height: 56px; }
+  .link-scroll-entry .ml-auto { gap: .5rem; }
+  .link-scroll-entry .ml-auto > span:first-child { letter-spacing: .04em; color: var(--muted-foreground); }
   .scene-content footer { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
   footer .flex-wrap { flex-direction: column; align-items: flex-start; gap: 0; }
   footer .flex-wrap > span { display: none; }
   footer a { display: inline-flex; align-items: center; min-height: 44px; }
-}
-@media (orientation: landscape) and (max-height: 540px) {
-  [data-stage="galaxy"] > div { padding-block: 4rem; }
-  [data-stage="galaxy"] .on-particles { translate: none; }
 }
 
 /* ========== 胶片噪点 ========== */

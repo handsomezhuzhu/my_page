@@ -1,28 +1,38 @@
-import type { CSSProperties } from "react"
-
-function InkLine({ text, start }: { text: string; start: number }) {
-  return <><span className="sr-only">{text}</span><span aria-hidden="true">{Array.from(text, (char, index) => <span key={index} className="poem-glyph" style={{ "--beat": start + index } as CSSProperties}>{char}</span>)}</span></>
-}
+import { Reveal } from "@/components/reveal"
+import { ScrollCue } from "@/components/scroll-cue"
 
 export function MottoSection() {
   return (
-    <div className="motto-frame relative z-10 flex min-h-svh flex-col items-center justify-center px-6 text-center">
-      <p data-scrub="label" className="mb-10 font-mono text-[10px] tracking-[0.4em] text-muted-foreground/70 uppercase">
-        Motto&nbsp;&nbsp;/&nbsp;&nbsp;座右铭
-      </p>
-      <blockquote data-scrub="poem" className="on-particles">
-        <p className="font-serif text-3xl font-light leading-snug tracking-[0.12em] text-foreground/90 md:text-5xl md:leading-snug">
-          <InkLine text="同是天涯沦落人" start={0} />
+    <div className="scene-frame-motto relative z-10 flex min-h-svh flex-col items-center justify-center px-6 py-24 text-center">
+      <Reveal className="motto-scroll-line">
+        <p className="mb-10 font-mono text-[10px] tracking-[0.4em] text-muted-foreground/70 uppercase">
+          Motto&nbsp;&nbsp;/&nbsp;&nbsp;座右铭
         </p>
-        <p className="mt-4 font-serif text-3xl font-light leading-snug tracking-[0.12em] text-foreground/90 md:mt-6 md:text-5xl md:leading-snug">
-          <InkLine text="相逢何必曾相识" start={7} />
-        </p>
+      </Reveal>
+
+      <blockquote className="on-particles font-serif text-3xl font-light leading-snug tracking-[0.12em] text-foreground/90 md:text-5xl md:leading-snug">
+        <Reveal delay={100} className="motto-scroll-line motto-scroll-first">
+          <p>
+            同是天涯沦落人
+          </p>
+        </Reveal>
+        <Reveal delay={210} className="motto-scroll-line motto-scroll-second mt-4 md:mt-6">
+          <p>
+            相逢何必曾相识
+          </p>
+        </Reveal>
       </blockquote>
-      <cite data-scrub="credit" className="mt-12 flex items-center justify-center gap-4 not-italic">
-        <span className="h-px w-10 bg-foreground/25" />
-        <span className="font-mono text-[10px] tracking-[0.35em] text-muted-foreground/70 uppercase">白居易 · 琵琶行</span>
-        <span className="h-px w-10 bg-foreground/25" />
-      </cite>
+
+      <Reveal delay={310} className="motto-scroll-line motto-scroll-credit">
+        <cite className="mt-12 flex items-center justify-center gap-4 not-italic">
+          <span className="h-px w-10 bg-foreground/25" />
+          <span className="font-mono text-[10px] tracking-[0.35em] text-muted-foreground/70 uppercase">
+            白居易 · 琵琶行
+          </span>
+          <span className="h-px w-10 bg-foreground/25" />
+        </cite>
+      </Reveal>
+      <ScrollCue href="#links" label="查看链接" delay={430} />
     </div>
   )
 }

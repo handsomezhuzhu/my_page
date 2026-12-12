@@ -95,7 +95,7 @@ function galaxyPoint(out: Float32Array, o: number) {
 
   if (roll < 0.065) {
     // 核球
-    r = Math.abs(gauss()) * 0.17
+    r = Math.abs(gauss()) * 0.195
     th = Math.random() * Math.PI * 2
     h = gauss() * 0.075 * Math.max(0.15, 1 - r / 0.45)
     kind = 0
@@ -110,14 +110,14 @@ function galaxyPoint(out: Float32Array, o: number) {
     const strand = Math.floor(Math.random() * 5) - 2
     const knot = !minor && strand === 0 && Math.random() < 0.45
     const branch = strand * (0.055 + 0.14 * t) + 0.08 * Math.sin(r * 3 + strand)
-    th = arm + 2.15 * Math.log1p(r * 2.8) + branch + gauss() * (knot ? 0.018 : 0.055)
+    th = arm + 2.15 * Math.log1p(r * 2.8) + branch + gauss() * (knot ? 0.022 : 0.066)
     r *= 1 + gauss() * 0.018
     h = 0.09 * t * Math.sin(2 * th + r) + gauss() * (0.015 + 0.035 * t)
     kind = knot ? 3 : 1
     b = knot ? 0.8 + Math.random() * 0.2 : (minor ? 0.2 : 0.38) + Math.random() * 0.4
   } else if (roll < 0.85) {
     // 尘埃盘
-    r = Math.min(1.95, -Math.log(1 - Math.random() * 0.98) * 0.5)
+    r = Math.min(2.145, -Math.log(1 - Math.random() * 0.98) * 0.55)
     th = Math.random() * Math.PI * 2
     h = gauss() * 0.03
     kind = 2
@@ -142,8 +142,8 @@ function galaxyPoint(out: Float32Array, o: number) {
 function riverPoint(out: Float32Array, o: number) {
   const row = Math.floor(Math.random() * 96)
   out[o] = (Math.random() - 0.5) * 12
-  out[o + 1] = (row + gauss() * 0.09) / 95
-  out[o + 2] = gauss() * (Math.random() < 0.94 ? 0.003 : 0.045)
+  out[o + 1] = (row + gauss() * 0.12) / 95
+  out[o + 2] = gauss() * (Math.random() < 0.94 ? 0.0036 : 0.045)
   out[o + 3] = 0.5 + Math.random() * 0.5
 }
 
@@ -208,7 +208,7 @@ function planetPoints(n: number): Float32Array {
       : zone < 0.94 ? 2.04 + Math.random() * 0.20
       : 2.37 + Math.random() * 0.38
     const band = 0.32 + 0.68 * Math.pow(0.5 + 0.5 * Math.cos(r * 68 + Math.sin(r * 19)), 2)
-    put(r, Math.random() * Math.PI * 2, gauss() * (zone < 0.94 ? 0.009 : 0.052), enc(4, band))
+    put(r, Math.random() * Math.PI * 2, gauss() * (zone < 0.94 ? 0.0105 : 0.052), enc(4, band))
   }
 
   // 卫星：轨道半径 / 倾角 / 相位

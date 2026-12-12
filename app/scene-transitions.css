@@ -1,0 +1,232 @@
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) and (animation-range: entry 0% cover 38%) {
+    .scroll-scenes {
+      overflow-x: clip;
+    }
+
+    [data-stage="galaxy"] {
+      view-timeline: --hero-stage block;
+    }
+
+    [data-stage="disc"] {
+      view-timeline: --motto-stage block;
+    }
+
+    .scene-frame-hero {
+      animation: scene-fade-out ease-in-out both;
+      animation-timeline: --hero-stage;
+      animation-range: exit 4% exit 44%;
+    }
+
+    .hero-title-word {
+      display: inline-block;
+      --word-x: -0.95em;
+      --word-y: -1.3em;
+      animation: scene-word-exit linear both;
+      animation-timeline: --hero-stage;
+      animation-range: cover 51% cover 72%;
+    }
+
+    .hero-title-word:last-child {
+      --word-x: 0.95em;
+      --word-y: 1.3em;
+    }
+
+    /* 矮屏不固定首屏，抵消一部分自然滚动，避免标题掠过顶栏。 */
+    @media (height < 570px) {
+      .hero-title-word:first-child {
+        --word-y: -4svh;
+      }
+
+      .hero-scroll-copy {
+        animation: scene-hero-lift linear both;
+        animation-timeline: --hero-stage;
+        animation-range: exit 0% exit 44%;
+      }
+    }
+
+    .hero-scroll-copy > .scene-reveal > :not(h1),
+    .scene-frame-hero .scroll-cue a {
+      animation: scene-fade-out ease-in-out both;
+      animation-timeline: --hero-stage;
+      animation-range: exit 0% exit 26%;
+    }
+
+    .scene-reveal.motto-scroll-line {
+      animation: scene-verse-enter cubic-bezier(0.25, 0.35, 0.25, 1) both;
+      animation-timeline: --motto-stage;
+      animation-range: entry var(--line-start, 22%) entry var(--line-end, 70%);
+      transition: none;
+    }
+
+    .motto-scroll-first {
+      --line-start: 36%;
+      --line-end: 84%;
+    }
+
+    .motto-scroll-second {
+      --line-start: 48%;
+      --line-end: 94%;
+    }
+
+    .motto-scroll-credit {
+      --line-start: 62%;
+      --line-end: 100%;
+    }
+
+    .scene-frame-motto {
+      animation: scene-fade-out ease-in-out both;
+      animation-timeline: --motto-stage;
+      animation-range: exit 0% exit 42%;
+    }
+
+    @media (min-height: 570px) {
+      [data-stage="galaxy"] {
+        min-height: 156svh;
+      }
+
+      [data-stage="disc"] {
+        display: flow-root;
+        min-height: 178svh;
+      }
+
+      .scene-frame-hero,
+      .scene-frame-motto {
+        position: sticky;
+        top: 0;
+      }
+
+      .scene-frame-hero {
+        z-index: 11;
+        animation-range: contain 67% exit 19%;
+      }
+
+      .hero-title-word {
+        animation-range: contain 5% contain 90%;
+      }
+
+      .hero-scroll-copy > .scene-reveal > :not(h1) {
+        animation-range: contain 3% contain 41%;
+      }
+
+      .scene-frame-hero .scroll-cue a {
+        animation-range: contain 6% contain 74%;
+      }
+
+      /* 只提前固定文字，保留原有粒子锚点和 #motto 落点。 */
+      .scene-frame-motto {
+        margin-top: -110svh;
+        animation-range: contain 94% exit 32%;
+      }
+
+      .scene-reveal.motto-scroll-line {
+        animation-range: entry var(--line-start, -10%) entry var(--line-end, 34%);
+      }
+
+      .motto-scroll-first {
+        --line-start: -4%;
+        --line-end: 68%;
+      }
+
+      .motto-scroll-second {
+        --line-start: 22%;
+        --line-end: 90%;
+      }
+
+      .motto-scroll-credit {
+        --line-start: 54%;
+      }
+
+      .scene-frame-motto .scroll-cue {
+        transition: none;
+        translate: none;
+        animation: scene-fade-out ease-in-out reverse both;
+        animation-timeline: --motto-stage;
+        animation-range: entry 74% entry 100%;
+      }
+    }
+
+    .scene-reveal.link-scroll-entry:not(:focus-within) {
+      --scene-enter-x: max(-10vw, -8rem);
+      animation: scene-row-enter linear both;
+      animation-timeline: view(block);
+      animation-range: cover 0% cover 29%;
+      transition: none;
+    }
+
+    .link-scroll-rule {
+      transform-origin: left;
+      animation: scene-rule-open linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% cover 29%;
+    }
+
+    @media (min-height: 720px) {
+      .link-scroll-track {
+        min-height: 160svh;
+        view-timeline: --directory-track block;
+      }
+
+      .link-scroll-frame {
+        position: sticky;
+        top: 0;
+        padding-block: clamp(3rem, 7.5svh, 4.5rem);
+      }
+
+      .link-scroll-frame .scene-reveal.link-scroll-entry:not(:focus-within) {
+        --scene-enter-x: clamp(2.25rem, 17vw, 15rem);
+        animation-timeline: --directory-track;
+        animation-range: contain var(--link-enter-at, 0%) contain var(--link-settled-at, 25%);
+      }
+
+      .link-scroll-frame .scene-reveal.link-scroll-heading:not(:focus-within) {
+        animation-range: entry 74% contain 13%;
+      }
+
+      .link-scroll-frame li:first-child > .scene-reveal.link-scroll-entry:not(:focus-within) {
+        animation-range: entry 90% contain var(--link-settled-at);
+      }
+
+      .link-scroll-rule {
+        animation-timeline: --directory-track;
+        animation-range: entry 86% contain 16%;
+      }
+    }
+
+    @media (min-height: 720px) and (max-width: 600px) {
+      .link-scroll-frame .scene-reveal.link-scroll-entry:not(:focus-within) {
+        --scene-enter-x: clamp(1.25rem, 9vw, 2.75rem);
+      }
+    }
+
+    @keyframes scene-hero-lift {
+      from { transform: translateY(0); }
+      to { transform: translateY(32svh); }
+    }
+
+    @keyframes scene-word-exit {
+      from { opacity: 1; translate: none; }
+      to { opacity: 0; translate: var(--word-x) var(--word-y); }
+    }
+
+    @keyframes scene-verse-enter {
+      from { opacity: 0; translate: 0 clamp(3rem, 12svh, 8rem); }
+      to { opacity: 1; translate: none; }
+    }
+
+    @keyframes scene-row-enter {
+      from { opacity: 0.04; translate: var(--scene-enter-x) 1.6rem; }
+      to { opacity: 1; translate: none; }
+    }
+
+    @keyframes scene-fade-out {
+      from { opacity: 1; }
+      to { opacity: 0; visibility: hidden; }
+    }
+
+    @keyframes scene-rule-open {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+  }
+}

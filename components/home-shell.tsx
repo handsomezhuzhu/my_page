@@ -1,4 +1,3 @@
-import { ScrollScenes } from "@/components/scroll-scenes"
 import { SceneIntro } from "@/components/scene-intro"
 import { SiteHeader } from "@/components/site-header"
 import { HeroSection } from "@/components/hero-section"
@@ -14,31 +13,31 @@ import { Footer } from "@/components/footer"
  */
 export function HomeShell() {
   return (
-    <main className="relative bg-background text-foreground">
+    <main id="top" className="scroll-scenes relative bg-background text-foreground">
       <SceneIntro>
 
-      {/* 暗角，保证文字可读性 */}
-      <div className="pointer-events-none fixed inset-0 z-[1] bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(0,0,0,0.4)_100%)]" />
+        {/* 暗角，保证文字可读性 */}
+        <div className="pointer-events-none fixed inset-0 z-[1] bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(0,0,0,0.4)_100%)]" />
 
-      {/* 胶片噪点 */}
-      <div className="noise pointer-events-none fixed inset-0 z-[2]" />
+        {/* 胶片噪点 */}
+        <div className="noise pointer-events-none fixed inset-0 z-[2]" />
 
-      <SiteHeader />
+        <SiteHeader />
 
-      <section data-stage="galaxy">
-        <HeroSection />
-      </section>
+        <section data-stage="galaxy">
+          <HeroSection />
+        </section>
 
-      <ScrollScenes>
-      <section data-stage="disc" id="motto">
-        <MottoSection />
-      </section>
+        <section data-stage="disc" id="motto">
+          <MottoSection />
+        </section>
 
-      <section data-stage="planet">
-        <NavigationLinks />
-        <Footer />
-      </section>
-      </ScrollScenes>
+        <section data-stage="planet" id="links">
+          <div className="link-scroll-track">
+            <NavigationLinks />
+          </div>
+          <Footer />
+        </section>
       </SceneIntro>
     </main>
   )
