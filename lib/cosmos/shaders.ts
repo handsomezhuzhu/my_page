@@ -169,8 +169,12 @@ void main() {
     float stage = min(floor(uProg), LAST_STAGE - 1.0);
     float phase = uProg - stage;
     float delay = 0.16 + aD.y * 0.19 + aS.y * 0.09;
-    if (stage < 0.5) delay = clamp(aG.x / 3.0, 0.0, 1.0) * 0.35 + aS.x * 0.15;
-    float duration = stage < 0.5 ? 0.50 : 0.54;
+    float duration = 0.54;
+    if (stage < 0.5) {
+      // 内圈先舒展，外圈紧跟，让相邻的波层有足够的重叠时间。
+      delay = 0.04 + 0.16 * clamp(aG.x / 3.0, 0.0, 1.0) + 0.08 * aD.y;
+      duration = 0.70;
+    }
     // 让真正的星环先成形，球体随后聚拢。用独立的种子打散信封的直边。
     if (stage == LAST_STAGE - 1.0) {
       float ring = step(4.0, aP.w);
@@ -192,14 +196,10 @@ void main() {
     float tw = sin(PI * k);
     if (tw > 0.001) {
       if (uProg < 1.0) {
-        float spin = tw * (1.8 + 2.4 / (length(pos.xz) + 0.35) + aS.y * 0.6);
-        pos = rotX(tw * 0.55) * rotY(spin) * pos;
-        pos += normalize(pos + vec3(0.0001, 0.0002, 0.0)) * tw * (0.55 + aS.x * 1.24);
-        pos.y += tw * (aS.y - 0.5) * 0.7;
-        pos += 0.26 * tw * sin(vec3(aS.x * 91.0, aS.y * 77.0, (aS.x + aS.y) * 53.0)
-                               + uTime * vec3(1.1, 0.9, 0.8));
-        br *= 1.0 + tw * 1.1;
-        col = mix(col, mix(vec3(0.45, 0.78, 1.0), vec3(1.0, 0.72, 0.42), aS.x * tw), tw * 0.55);
+        // 顺着江面的波向展开，波峰随过渡逐渐回落。
+        float swell = pos.x * 1.35 + aD.y * 7.3 - uTime * 0.19;
+        pos.y += tw * (0.24 + 0.22 * sin(swell));
+        pos.z += tw * 0.32 * cos(swell);
       } else if (uProg < 2.0) {
         // 波峰先收成几束浮起的弦，再聚成立方体。每束用独立的相位。
         float band = floor(aS.y * 7.0) / 6.0;

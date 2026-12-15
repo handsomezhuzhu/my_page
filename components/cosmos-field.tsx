@@ -277,7 +277,7 @@ export function CosmosField({ onReady }: { onReady: () => void }) {
       }
 
       const stage = Math.min(Math.floor(prog), offsets.length - 2)
-      const blend = smoothstep((prog - stage - 0.18) / 0.76)
+      const blend = stage === 0 ? smoothstep((prog - 0.06) / 0.92) : smoothstep((prog - stage - 0.18) / 0.76)
       const from = offsets[stage]
       const to = offsets[stage + 1]
       const cx = from[0] + (to[0] - from[0]) * blend
