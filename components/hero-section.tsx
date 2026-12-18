@@ -1,42 +1,34 @@
-import { Reveal } from "@/components/reveal"
-import { ScrollCue } from "@/components/scroll-cue"
+import { Orbit } from "./orbit"
+import { RollingText } from "./rolling-text"
+import { VerseTypewriter } from "./verse-typewriter"
 
 export function HeroSection() {
   return (
-    <div className="scene-frame-hero relative z-10 flex min-h-svh flex-col justify-center px-6 md:px-10 lg:px-16">
-      <div className="hero-scroll-copy on-particles max-w-2xl -translate-y-6 md:-translate-y-10">
-        <Reveal>
-          <p className="mb-8 flex items-center gap-4 font-mono text-[10px] tracking-[0.4em] text-muted-foreground/80 uppercase">
-            <span className="h-px w-10 bg-foreground/30" />
-            Personal&nbsp;Homepage&nbsp;—&nbsp;个人主页
-          </p>
-        </Reveal>
-
-        <Reveal delay={110}>
-          <h1 className="font-serif text-[12vw] leading-[0.95] font-light tracking-[0.08em] text-foreground sm:text-6xl md:text-7xl lg:text-8xl">
-            <span className="hero-title-word">SIMON</span>
-            &nbsp;
-            <span className="hero-title-word">ZHU</span>
+    <div className="intro">
+      <div className="marker" id="motto" tabIndex={-1} />
+      <div className="stage">
+        <section className="hero-copy">
+          <p className="caption">Personal Homepage — 个人主页</p>
+          <h1 aria-label="SIMON ZHU">
+            {Array.from("SIMON ZHU", (letter, i) => (
+              <span key={i} aria-hidden="true" style={{ animationDelay: 130 + i * 36 + "ms" }}>
+                {letter === " " ? "\u00a0" : letter}
+              </span>
+            ))}
           </h1>
-        </Reveal>
-
-        <Reveal delay={230}>
-          <div className="mt-10 flex items-center gap-5">
-            <span className="h-px flex-1 bg-gradient-to-r from-foreground/25 to-transparent" />
-            <p className="font-mono text-[10px] leading-relaxed tracking-[0.3em] text-muted-foreground/70 uppercase">
-              Est.&nbsp;2025&nbsp;&nbsp;/&nbsp;&nbsp;Code&nbsp;&&nbsp;Words
+          <p className="intro-text">Est. 2025 &nbsp;/&nbsp; Code &amp; Words</p>
+          <div className="actions">
+            <p className="split motto-badge" aria-label="独立思考，明辨是非">
+              <span><RollingText>独立思考</RollingText></span>
+              <span className="motto-light"><RollingText>明辨是非</RollingText></span>
             </p>
           </div>
-        </Reveal>
-
-        <Reveal delay={340}>
-          <p className="mt-8 max-w-md font-serif text-base leading-loose tracking-[0.1em] text-foreground/80 md:text-lg">
-            独立思考，明辨是非。
-          </p>
-        </Reveal>
+          <a href="#motto" className="dive" aria-label="向下查看琵琶行诗句"><i /><RollingText>Scroll to dive in</RollingText></a>
+        </section>
+        <Orbit />
+        <VerseTypewriter />
+        <canvas className="curtain" aria-hidden="true" hidden />
       </div>
-
-      <ScrollCue href="#motto" label="向下查看" delay={500} />
     </div>
   )
 }
