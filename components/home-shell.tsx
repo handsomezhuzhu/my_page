@@ -1,3 +1,4 @@
+import { Directory } from "./directory"
 import { SiteHeader } from "./site-header"
 import { HeroSection } from "./hero-section"
 import { FeatureSections } from "./feature-sections"
@@ -8,6 +9,7 @@ export function HomeShell() {
     <main id="top">
       <SiteHeader />
       <HeroSection />
+      <Directory />
       <FeatureSections />
       <Footer />
     </main>

@@ -1,46 +1,59 @@
 "use client"
 
 import { useEffect, useRef } from "react"
-import { animate, atlas, clamp, noise, smooth } from "@/lib/ascii"
-import { drawSymbol } from "@/lib/symbols"
-import { homeLinks } from "@/lib/home-links"
+import { animate, clamp, noise, smooth } from "@/lib/ascii"
+import { createCodeRenderer, stacked, words } from "@/lib/code-renderer"
 
-const symbols = "01A72B/$%9<>;#*{3}4!+=_.X"
-const words = homeLinks.map(link => link.name.toUpperCase() + "  /  " + link.href.replace(/^https?:\/\//, "").toUpperCase()).join("   ") + "   SIMON ZHU   CODE & WORDS   "
+type Edge = "enter" | "orbit" | "paper"
 
-export function CodeEdge({ bottom = false }: { bottom?: boolean }) {
+export function CodeEdge({ to = "enter" }: { to?: Edge }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const canvas = ref.current!
     const ctx = canvas.getContext("2d")
     if (!ctx) return
-    return animate(canvas, (w, h, t) => {
+    const above = to === "enter" ? "#f0ede6" : to === "paper" ? "#232323" : "#191919"
+    const below = to === "enter" ? "#191919" : to === "paper" ? "#f0ede6" : "#232323"
+    return animate(canvas, (w, h, t, reduced) => {
       ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0)
       ctx.clearRect(0, 0, w, h)
-      ctx.font = "bold 11px Consolas, monospace"
-      const tick = Math.floor(t * 6)
-      const cell = h / 16
-      for (let x = 0; x < w; x += 8) {
-        const height = Math.sin(x / 55 + t) + .8 * Math.sin(x / 16 - t * .7)
-        for (let row = -8; row < 8; row++) {
-          const id = x * 37 + row + 8
-          const level = row + height + (noise(id + tick) - .5) * 4
-          const dark = level > 0
-          const y = (8 + row) * cell
-          if ((bottom && !dark) || (!bottom && (dark || row >= 0))) {
-            ctx.fillStyle = bottom || dark ? "#191919" : "#f0ede6"
-            ctx.fillRect(x, y, 8.5, cell + .6)
+      const dx = w < 900 ? 6 : 7.5
+      const dy = Math.min(h / 8, dx * 1.86)
+      const count = Math.ceil(h / 2 / dy)
+      ctx.font = "bold " + Math.round(dx * 1.46) + 'px Consolas, monospace'
+      const tick = Math.floor(t * 5)
+      const progress = reduced ? 0 : canvas.getBoundingClientRect().top / innerHeight
+      const phase = t * .6 + progress * 4
+      for (let col = 0; col * dx < w; col++) {
+        const x = col * dx
+        const edge = count * (.149 * Math.sin(x / 54 + phase) + .077 * Math.sin(x / 21 - phase * .74)
+          + .065 * Math.sin(x / 116 + phase * 2) + (noise(Math.floor(col / 3)) - .5) * .23)
+        for (let row = -count; row < count; row++) {
+          const id = col * 263 + row + count
+          const d = row + .5 - edge
+          const bottom = d + (noise(id * 151 + tick) - .5) * 2.65 > 0
+          const y = h * .5 + row * dy
+          const falloff = clamp(1 - Math.abs(d) / (count * .82))
+          // Fade out the larger letters underneath the small edge type.
+          // A cell changing sides must occlude its old colour completely.
+          const changed = bottom !== (row >= 0)
+          if (changed || falloff > 0) {
+            ctx.fillStyle = bottom ? below : above
+            ctx.globalAlpha = changed ? 1 : smooth(falloff * 1.35)
+            ctx.fillRect(x, y, dx + .6, dy + .6)
+            ctx.globalAlpha = 1
           }
-          if (noise(id * 9) * 6 < Math.abs(level)) continue
-          ctx.fillStyle = bottom || dark ? "#f0ede6" : "#191919"
-          ctx.globalAlpha = clamp((6 - Math.abs(level)) / 5)
-          ctx.fillText(words[(id + tick) % words.length], x, y + cell * .78)
+          if (noise(id * 31) > falloff ** 1.85) continue
+          const paper = (to === "enter" && !bottom) || (to === "paper" && bottom)
+          ctx.fillStyle = paper ? "#191919" : "#f0ede6"
+          ctx.globalAlpha = smooth(falloff)
+          ctx.fillText(words[(Math.abs(row * 47) + col + tick) % words.length], x, y + dy * .8)
           ctx.globalAlpha = 1
         }
       }
-    }, 12)
-  }, [bottom])
-  return <canvas className={bottom ? "edge bottom" : "edge"} ref={ref} aria-hidden="true" />
+    }, 24)
+  }, [to])
+  return <canvas className={to === "orbit" ? "edge bottom" : "edge"} ref={ref} aria-hidden="true" />
 }
 
 export function CodeField() {
@@ -49,89 +62,97 @@ export function CodeField() {
     const canvas = field.current!
     const ctx = canvas.getContext("2d")
     if (!ctx) return
-    const mask = document.createElement("canvas")
-    const pen = mask.getContext("2d", { willReadFrequently: true })!
-    const glyphs = atlas(20)
-    const firstSection = canvas.closest(".features")!.querySelector("section")!
+    const renderer = createCodeRenderer(ctx)
+    const chapters = canvas.closest(".features")!.querySelector<HTMLElement>(".chapters")!
+    const sections = Array.from(chapters.querySelectorAll("section"))
     const hint = canvas.parentElement!.querySelector<HTMLElement>(".hint")!
-    let mx = -1000, my = -1000, pulse = -10
+    let pointer: { x: number; y: number } | null = null
     function move(e: PointerEvent) {
-      const box = canvas.getBoundingClientRect()
-      mx = e.clientX - box.left
-      my = e.clientY - box.top
-      hint.style.left = Math.min(box.width - 55, mx + 18) + "px"
-      hint.style.top = Math.min(box.height - 28, my + 18) + "px"
-      hint.hidden = e.pointerType !== "mouse"
+      if (e.pointerType === "touch") return
+      pointer = { x: e.clientX, y: e.clientY }
     }
     function leave() {
-      mx = my = -1000
+      pointer = null
       hint.hidden = true
     }
-    function click(e: PointerEvent) {
-      move(e)
-      pulse = performance.now() / 1000
+    function click(e: MouseEvent) {
+      const box = canvas.getBoundingClientRect()
+      renderer.burst(e.clientX - box.left, e.clientY - box.top)
     }
+    function focus(e: FocusEvent) {
+      if (e.target instanceof HTMLAnchorElement && e.target.matches(":focus-visible")) {
+        previous = -1
+        e.target.closest("section")?.scrollIntoView({ behavior: "instant" })
+      }
+    }
+    chapters.addEventListener("focusin", focus)
     canvas.addEventListener("pointermove", move)
     canvas.addEventListener("pointerleave", leave)
-    canvas.addEventListener("pointerdown", click)
+    canvas.addEventListener("pointercancel", leave)
+    canvas.addEventListener("click", click)
+    window.addEventListener("blur", leave)
+    let previous = -1, position = -1, speed = 0
+    let lastLayout = ""
     const stop = animate(canvas, (w, h, time, reduced) => {
-      const compact = w <= 480 || (w < 900 && h >= 650)
-      const dx = compact ? 6 : Math.max(7.5, w / 216)
-      const dy = dx * 1.83
-      const cols = Math.ceil(w / dx), rows = Math.ceil(h / dy)
-      const size = Math.min(w * (compact ? .95 : .47), h * (compact ? .49 : .85))
-      const cx = w * (compact ? .5 : .735), cy = h * (compact ? .67 : .51)
       const box = canvas.getBoundingClientRect()
-      const first = firstSection.getBoundingClientRect()
-      const position = (h / 2 + box.top - first.top) / first.height - .5
-      const index = Math.max(0, Math.min(homeLinks.length - 1, Math.round(position)))
-      const fade = 1 - smooth((Math.abs(position - index) - .22) / .29)
-      if (mask.width !== cols || mask.height !== rows) {
-        mask.width = cols
-        mask.height = rows
+      const first = sections[0].getBoundingClientRect()
+      const goal = -first.top / first.height
+      const compact = stacked(w, h)
+      const inside = Math.max(0, Math.min(sections.length - 1, goal))
+      // On phones the two titles occupy the same slot. Complete the
+      // hand-off even when a swipe ends exactly between chapters.
+      const target = compact && inside === goal ? Math.round(goal) : goal
+      const dt = time - previous
+      previous = time
+      // Keep natural scrolling. The artwork follows with a short inertial
+      // catch-up, also when the user changes direction mid-transition.
+      if (reduced || dt > .25 || dt <= 0 || Math.abs(target - position) > 1.3) {
+        position = target
+        speed = 0
+      } else {
+        const delta = target - position
+        const limit = compact ? dt * 2.5 : Infinity
+        const step = Math.sign(delta) * Math.min(limit, Math.abs(delta) * (1 - Math.exp(-dt * 13)))
+        position = Math.abs(delta) < .001 ? target : position + step
+        speed += (step / dt - speed) * (1 - Math.exp(-dt * 12))
       }
-      pen.resetTransform()
-      pen.clearRect(0, 0, cols, rows)
-      pen.setTransform(size / (100 * dx), 0, 0, size / (100 * dy), (cx - size / 2) / dx, (cy - size / 2) / dy)
-      drawSymbol(pen, homeLinks[index].shape, time)
-      const pixels = pen.getImageData(0, 0, cols, rows).data
-      ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0)
-      ctx.clearRect(0, 0, w, h)
-      const stamp = Math.floor(time * 8)
-      for (let row = 0; row < rows; row++) {
-        const y = row * dy
-        const start = Math.floor(noise(row * 71) * words.length)
-        const flow = Math.sin(row * .15 + time * .6)
-        for (let col = 0; col < cols; col++) {
-          const x = col * dx, id = row * cols + col
-          const rand = noise(id)
-          const shimmer = noise(id + stamp * 373)
-          const k = 4 * id
-          const ink = pixels[k] * pixels[k + 3] / 65025
-          const dist = Math.hypot(x - mx, y - my)
-          const wave = reduced ? 0 : clamp(1 - Math.abs(dist - (time - pulse) * 590) / 68)
-          const focus = reduced ? 0 : clamp(1 - dist / 145)
-          const haze = smooth((compact ? y / h : x / w) * 1.9 - .45)
-          const mist = .5 + .5 * Math.sin(col * .048 + flow * 1.9 + time * .65 + row * .075)
-          const glow = fade * ink * (.72 + .44 * shimmer)
-          const grain = haze * mist ** 3 * rand ** 4 * (.28 + .32 * shimmer)
-          const alpha = (.035 + glow + grain) * (1 - focus) + wave * .92 + focus * shimmer * .6
-          ctx.globalAlpha = clamp(alpha)
-          const char = grain + glow + wave + focus > .14 && shimmer > .42
-            ? symbols[Math.floor(shimmer * symbols.length)]
-            : words[(start + col) % words.length]
-          if (char !== " ") ctx.drawImage(glyphs, (char.charCodeAt(0) - 32) * 20, 0, 20, 20, x - dx * .3, y, dx * 1.56, dx * 1.56)
-        }
+      const title = compact && inside === goal ? position : goal
+      const layout = [w, h, goal, title, reduced].join("/")
+      if (layout !== lastLayout) {
+        lastLayout = layout
+        sections.forEach((section, i) => {
+          const distance = title - i
+          const enter = compact ? smooth((distance + .78) / .56) : smooth((distance + .82) / .41)
+          const leave = compact ? smooth((distance - .22) / .56) : smooth((distance - .39) / .41)
+          // In portrait, keep the incoming heading above the art. The
+          // two captions hand off halfway through each swipe.
+          const drift = compact ? 100 * (inside - i) : 31 * distance
+          const offstage = compact ? Math.abs(distance) > .5 : enter < .1 || leave > .9
+          section.toggleAttribute("data-offstage", !reduced && offstage)
+          section.style.setProperty("--enter", String(reduced ? 1 : enter))
+          section.style.setProperty("--leave", String(reduced ? 0 : leave))
+          section.style.setProperty("--drift", (reduced ? 0 : Math.max(-100, Math.min(100, drift))) + "svh")
+        })
       }
-      ctx.globalAlpha = 1
-    }, 24)
+      const local = !reduced && pointer ? { x: pointer.x - box.left, y: pointer.y - box.top } : null
+      if (local) {
+        hint.style.left = Math.min(w - 55, local.x + 20) + "px"
+        hint.style.top = Math.min(h - 28, local.y + 20) + "px"
+      }
+      hint.hidden = !local || local.y < 0 || local.y > h
+      renderer.render({ w, h, time, position: reduced ? Math.round(position) : position, speed, pointer: local })
+    }, 60)
     return () => {
       stop()
+      chapters.removeEventListener("focusin", focus)
       canvas.removeEventListener("pointermove", move)
       canvas.removeEventListener("pointerleave", leave)
-      canvas.removeEventListener("pointerdown", click)
+      canvas.removeEventListener("pointercancel", leave)
+      canvas.removeEventListener("click", click)
+      window.removeEventListener("blur", leave)
     }
   }, [])
+
   return (
     <div className="field">
       <canvas ref={field} aria-hidden="true" />

@@ -12,13 +12,13 @@ export function noise(n: number) {
 }
 
 // Cache one row of glyphs instead of shaping thousands of strings every frame.
-export function atlas(size: number) {
+export function atlas(size: number, font = size + "px Consolas, 'Courier New', monospace", readback = false) {
   const sheet = document.createElement("canvas")
   sheet.width = size * 95
   sheet.height = size
-  const ctx = sheet.getContext("2d")!
+  const ctx = sheet.getContext("2d", { willReadFrequently: readback })!
   ctx.fillStyle = "white"
-  ctx.font = size + "px Consolas, 'Courier New', monospace"
+  ctx.font = font
   ctx.textAlign = "center"
   ctx.textBaseline = "middle"
   for (let i = 0; i < 95; i++) {

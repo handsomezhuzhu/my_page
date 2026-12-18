@@ -17,8 +17,9 @@
 
 ### 功能特点
 
-- 首屏字符环支持长按和释放，向下滚动会从圆心展开座右铭和链接目录
-- 七个站点入口各有对应的字符图形，点击字符区域可触发波纹
+- 长按首屏字符环后松开可触发波纹。向下滚动时，圆心展开为独立的座右铭屏（`#motto`），再进入链接目录（`#links`）
+- 七个入口的 ASCII 图形随滚动依次切换。移动鼠标可拨开字符，点击或轻触会向外发出一圈字符波
+- 页尾的字符环展开后可打开邮件应用或回到顶部
 - 系统开启减少动态效果后，页面使用静态画面和普通滚动布局
 - 响应式布局
 - 备案信息可通过配置显示/隐藏
@@ -104,12 +105,18 @@ git checkout traditional  # 繁体版
 │   ├── orbit.tsx            # 字符环和滚动转场
 │   ├── code-field.tsx       # 字符图案和分区过渡
 │   ├── site-header.tsx      # 顶部栏
-│   ├── hero-section.tsx     # 首屏、座右铭和链接目录
+│   ├── hero-section.tsx     # 首屏和座右铭
+│   ├── directory.tsx        # 链接目录和滚动计数器
 │   ├── feature-sections.tsx # 站点入口
 │   ├── footer.tsx           # 页脚（备案）
 │   └── rolling-text.tsx     # 悬停文字
 ├── lib/
 │   ├── ascii.ts             # 字形缓存和动画循环
+│   ├── glyph-buffer.ts      # 批量绘制字符
+│   ├── orbit.ts             # 首屏和页尾的字符环
+│   ├── river.ts             # 座右铭下方的字符波浪
+│   ├── code-renderer.ts     # 深色区域的字符绘制与图形切换
+│   ├── glyph-flow.ts        # 鼠标扰动、回流与点击波纹
 │   ├── symbols.ts           # 图形绘制
 │   ├── home-links.ts        # 链接数据
 │   └── config.ts            # 站点配置
@@ -131,8 +138,9 @@ git checkout traditional  # 繁体版
 
 ### 功能特點
 
-- 首屏字元環支援長按和釋放，向下捲動會從圓心展開座右銘和連結目錄
-- 七個網站入口各有對應的字元圖形，點擊字元區域可觸發波紋
+- 長按首屏字元環後鬆開可觸發波紋。向下捲動時，圓心展開為獨立的座右銘畫面（`#motto`），再進入連結目錄（`#links`）
+- 七個入口的 ASCII 圖形隨捲動依次切換。移動滑鼠可撥開字元，點擊或輕觸會向外發出一圈字元波
+- 頁尾的字元環展開後可開啟郵件應用程式或回到頂部
 - 系統開啟減少動態效果後，頁面使用靜態畫面和普通捲動佈局
 - 游標擾動字元、按鈕懸停時逐字翻動
 - 響應式佈局
@@ -219,12 +227,18 @@ git checkout traditional  # 繁體版
 │   ├── orbit.tsx            # 字元環和捲動轉場
 │   ├── code-field.tsx       # 字元圖案和分區過渡
 │   ├── site-header.tsx      # 頂部欄
-│   ├── hero-section.tsx     # 首屏、座右銘和連結目錄
+│   ├── hero-section.tsx     # 首屏和座右銘
+│   ├── directory.tsx        # 連結目錄和捲動計數器
 │   ├── feature-sections.tsx # 網站入口
 │   ├── footer.tsx           # 頁尾（備案）
 │   └── rolling-text.tsx     # 懸停文字
 ├── lib/
 │   ├── ascii.ts             # 字形快取和動畫迴圈
+│   ├── glyph-buffer.ts      # 批次繪製字元
+│   ├── orbit.ts             # 首屏和頁尾的字元環
+│   ├── river.ts             # 座右銘下方的字元波浪
+│   ├── code-renderer.ts     # 深色區域的字元繪製與圖形切換
+│   ├── glyph-flow.ts        # 滑鼠擾動、回流與點擊波紋
 │   ├── symbols.ts           # 圖形繪製
 │   ├── home-links.ts        # 連結資料
 │   └── config.ts            # 站點設定

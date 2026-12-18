@@ -30,6 +30,7 @@ type OrbitFrame = {
   height: number
   left: number
   top: number
+  shift: number
   time: number
   intro: number
   travel: number
@@ -43,19 +44,18 @@ type OrbitFrame = {
   pointerY: number
 }
 
-export function createOrbit(ctx: CanvasRenderingContext2D, footer: boolean) {
+export function createOrbit(ctx: CanvasRenderingContext2D, footer: boolean, glyphs: HTMLCanvasElement) {
   const tracks: ReturnType<typeof track>[] = []
-  const glyphs = atlas(32)
   const large = atlas(80)
 
   return function paint({
-    width, height, left, top, time, intro, travel, speed, take, aperture,
+    width, height, left, top, shift, time, intro, travel, speed, take, aperture,
     charge, releaseAge, strength, pointerX, pointerY,
   }: OrbitFrame) {
-    const cx = (width + left) / 2, cy = (height + top) / 2
-    const extent = Math.hypot(width - cx, height - cy)
+    const cx = (width + left) / 2, cy = (height + top) / 2 + shift
+    const extent = Math.hypot(width - cx, height - cy + 2 * shift)
     const ratio = ctx.canvas.width / width
-    const base = (width < 900 ? 17 : 21.5) * (footer ? 1.38 : 1)
+    const base = footer ? Math.min(width < 900 ? 23.5 : 36, height * .046) : width < 900 ? 17 : 21.5
     const dive = Math.max(0, travel - .5)
     const zoom = dive ** 1.5
     const spacing = base * (1 + .4 * take + 3.55 * zoom)
@@ -93,10 +93,11 @@ export function createOrbit(ctx: CanvasRenderingContext2D, footer: boolean) {
       const ca = Math.cos(angle), sa = Math.sin(angle)
       const arc = time * .23 + seed * 17 + i * .4
       const drift = .34 * Math.sin(arc * .52) + .19 * Math.sin(i * .83 - time * .31)
-      const phase = twist * 3.6 + time * .085 + .24 * Math.sin(i * .33 + time * .28)
+      const phase = (footer ? .85 * Math.sin(time * .21) : twist * 3.6 + time * .085)
+        + .24 * Math.sin(i * .33 + time * .28)
       const fx = Math.cos(phase), fy = Math.sin(phase)
-      const atlasSize = font * ratio > 36 ? 80 : 32
-      const sheet = atlasSize === 80 ? large : glyphs
+      const sheet = font * ratio > 36 ? large : glyphs
+      const atlasSize = sheet.height
       const dot = Math.max(1, font * ratio * .058)
       const opacity = edge * rim
       const clean = smooth((arrival - .24) / .76)

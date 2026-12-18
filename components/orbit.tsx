@@ -1,9 +1,9 @@
 "use client"
 
 import { useEffect, useRef } from "react"
-import { animate, clamp, smooth } from "@/lib/ascii"
+import { animate, atlas, clamp, smooth } from "@/lib/ascii"
 import { createOrbit } from "@/lib/orbit"
-import { homeLinks } from "@/lib/home-links"
+import { createRiver } from "@/lib/river"
 
 export function Orbit({ footer = false }: { footer?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -11,13 +11,13 @@ export function Orbit({ footer = false }: { footer?: boolean }) {
     const canvas = ref.current!
     const ctx = canvas.getContext("2d")
     if (!ctx) return
-    const paint = createOrbit(ctx, footer)
+    const glyphs = atlas(32, undefined, !footer)
+    const paint = createOrbit(ctx, footer, glyphs)
     const stage = canvas.parentElement!
     const hint = stage.querySelector<HTMLElement>(".hint")!
-    const summary = stage.querySelector<HTMLElement>(".summary")
-    const receipt = summary?.querySelector<HTMLElement>(".receipt")
-    const counter = summary?.querySelector<HTMLElement>(".digits > span")
-    const rows = summary?.querySelectorAll("li")
+    const verse = stage.querySelector<HTMLElement>(".verse")
+    const river = footer ? null : createRiver(ctx, glyphs)
+    const contact = stage.querySelector<HTMLElement>(".signoff")
     const copy = stage.querySelector<HTMLElement>(".hero-copy")
     const track = stage.parentElement!
     const start = performance.now() / 1000
@@ -25,6 +25,25 @@ export function Orbit({ footer = false }: { footer?: boolean }) {
     let previousLayout = ""
     let pointerX = Infinity, pointerY = Infinity
     let lastTime = -1, travel = 0, speed = 0
+    // When the stage unpins, the quote is a full screen below the canvas.
+    // It may come back into view before the canvas gets another frame.
+    function resetStage() {
+      if (!copy || !verse || getComputedStyle(stage).position === "sticky") return
+      previousLayout = ""
+      lastTime = -1
+      canvas.style.clipPath = ""
+      canvas.removeAttribute("data-verse")
+      copy.inert = verse.inert = false
+      copy.style.removeProperty("--take")
+      copy.style.transform = ""
+      verse.style.clipPath = ""
+      verse.style.visibility = ""
+      verse.style.removeProperty("--scale")
+      verse.style.removeProperty("--reveal")
+      verse.style.removeProperty("--exit")
+    }
+    const layoutObserver = new ResizeObserver(resetStage)
+    if (verse) layoutObserver.observe(stage)
     function move(e: PointerEvent) {
       const box = canvas.getBoundingClientRect()
       pointerX = e.clientX - box.left
@@ -48,21 +67,29 @@ export function Orbit({ footer = false }: { footer?: boolean }) {
     function leave() {
       if (!down) pointerX = pointerY = Infinity
     }
+    function focus() {
+      if (document.activeElement?.matches(":focus-visible")) {
+        track.scrollIntoView({ block: "end", behavior: "instant" })
+      }
+    }
+    contact?.addEventListener("focusin", focus)
     canvas.addEventListener("pointermove", move)
     canvas.addEventListener("pointerdown", press)
     canvas.addEventListener("lostpointercapture", release)
     canvas.addEventListener("pointerleave", leave)
 
     const stop = animate(canvas, (w, h, time, reduced) => {
-      const pinned = !footer && getComputedStyle(stage).position === "sticky"
+      const pinned = getComputedStyle(stage).position === "sticky"
       const mobile = w < 900
       // Distances are in viewport heights. Ease the visual camera, leaving
       // native scrolling, keyboard navigation and touch momentum untouched.
-      const target = pinned ? -track.getBoundingClientRect().top / h : 0
+      const target = pinned ? Math.max(0, -track.getBoundingClientRect().top / h) : 0
+      const limit = Math.max(0, (track.offsetHeight - h) / h)
+      const exit = clamp(target - limit)
       const dt = time - lastTime
       lastTime = time
-      if (!pinned || dt <= 0 || dt > .35 || target > 2.6) {
-        travel = Math.min(2.6, target)
+      if (!pinned || dt <= 0 || dt > .35 || target > limit + .1) {
+        travel = Math.min(limit, target)
         speed = 0
       } else {
         const delta = target - travel
@@ -71,55 +98,66 @@ export function Orbit({ footer = false }: { footer?: boolean }) {
         speed += (step / dt - speed) * (1 - Math.exp(-dt * 12))
       }
 
-      // 0.04–0.60: cover the copy. 0.82–1.90: travel through the centre.
-      // The last 0.7 viewport feeds the directory through the scanner.
-      const take = smooth((travel - .04) / .56)
-      const iris = clamp((travel - .82) / 1.08) ** 1.5
-      const roll = pinned ? clamp((travel - 1.9) / .69) : 1
+      // The first ring expands through a whole page. The closing one
+      // opens in place around the contact details.
+      const take = footer ? 0 : smooth((travel - .04) / .56)
+      const iris = footer ? (pinned ? smooth((travel + .09) / .8) : 1)
+        : clamp((travel - .82) / 1.08) ** 1.5
       const left = footer || mobile ? 0 : (w / 2 + 8) * (1 - take)
       const top = mobile && copy && (pinned || getComputedStyle(canvas).position === "absolute")
         ? copy.offsetHeight * (1 - take) : 0
-      const aperture = iris * (Math.hypot(w, h) * .5 + 2)
-      const layout = [w, h, pinned, travel, top].join("/")
-      if (layout !== previousLayout && copy && summary && receipt && counter) {
+      const shift = contact
+        ? Math.min((pinned ? exit * .72 : .1) * h, h * .42 - contact.offsetWidth * .5) : 0
+      const aperture = iris * (contact ? contact.offsetWidth * .5 : Math.hypot(w, h) * .5 + 2)
+      const layout = [w, h, pinned, travel, top, exit].join("/")
+      if (layout !== previousLayout && pinned && copy && verse) {
         previousLayout = layout
         canvas.style.clipPath = `inset(${top}px 0 0 ${left}px)`
+        canvas.toggleAttribute("data-verse", iris > 0)
         copy.style.setProperty("--take", String(take))
         copy.style.transform = `translate${mobile ? "Y" : "X"}(${-96 * take}px)`
         copy.inert = take > .68
-        summary.inert = pinned && iris < .85
-        summary.style.clipPath = pinned && iris < 1 ? `circle(${aperture}px at center)` : "none"
-        summary.style.visibility = pinned && iris === 0 ? "hidden" : "visible"
-        summary.style.setProperty("--scale", String(pinned ? .52 + .48 * Math.sqrt(iris) : 1))
-        summary.style.setProperty("--reveal", String(pinned ? smooth((travel - 1.09) / .72) : 1))
-        receipt.style.setProperty("--lift", (1 - roll) * (mobile ? 7 : 55) + "svh")
-        const value = roll * homeLinks.length
-        const digit = Math.floor(value)
-        const advance = smooth((value - digit - .22) / .56)
-        counter.style.transform = `translateY(-${digit + advance}em)`
-        rows?.forEach((row, i) => {
-          row.toggleAttribute("data-lit", roll > 0 && roll < 1 && i === Math.floor(roll * rows.length))
-          const appear = pinned ? smooth((travel - 1.36 - i * .115) / .38) : 1
-          row.style.setProperty("--row", String(appear))
-        })
-        receipt.style.setProperty("--roll", String(roll))
+        verse.inert = iris < .7
+        verse.style.clipPath = iris < 1 ? `circle(${aperture}px at center)` : "none"
+        verse.style.visibility = iris === 0 ? "hidden" : "visible"
+        verse.style.setProperty("--scale", String(.58 + .42 * Math.sqrt(iris)))
+        verse.style.setProperty("--reveal", String(smooth((travel - 1.04) / .74)))
+        verse.style.setProperty("--exit", String(smooth(exit * 1.65)))
+      } else if (layout !== previousLayout && contact) {
+        previousLayout = layout
+        contact.style.setProperty("--open", String(iris))
+        contact.style.setProperty("--shift", shift + "px")
+        contact.toggleAttribute("data-offstage", iris < .65)
       }
       const charge = down ? clamp((time - down) / 1.2) : 0
       const label = down ? charge === 1 ? "RELEASE" : "KEEP HOLDING" : "CLICK & HOLD"
       if (hint.textContent !== label) hint.textContent = label
-      const hidden = reduced || !Number.isFinite(pointerX) || iris > 0
+      const hidden = reduced || !Number.isFinite(pointerX) || (!footer && iris > 0)
       if (hint.hidden !== hidden) hint.hidden = hidden
-      if (iris === 1) return
-
-      paint({
-        width: w, height: h, left, top, time, travel, take, speed, aperture,
+      if (footer || iris < 1) paint({
+        width: w, height: h, left, top, shift, time, travel: footer ? iris * .52 : travel, take, speed, aperture,
         intro: reduced || footer ? 1 : clamp((time - start - .16) / 2.04 + travel * 2),
         charge: smooth(charge), releaseAge: Math.max(0, time - released),
         strength: reduced ? 0 : strength, pointerX, pointerY,
       })
+      if (river && iris > 0) {
+        ctx.save()
+        ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0)
+        if (iris < 1) {
+          ctx.beginPath()
+          ctx.arc(w / 2, h / 2, aperture, 0, Math.PI * 2)
+          ctx.clip()
+        }
+        ctx.fillStyle = "#f0ede6"
+        ctx.fillRect(0, 0, w, h)
+        river(w, h, time, iris, exit, pointerX, pointerY)
+        ctx.restore()
+      }
     }, footer ? 30 : 60)
     return () => {
       stop()
+      layoutObserver.disconnect()
+      contact?.removeEventListener("focusin", focus)
       canvas.removeEventListener("pointermove", move)
       canvas.removeEventListener("pointerdown", press)
       canvas.removeEventListener("lostpointercapture", release)
