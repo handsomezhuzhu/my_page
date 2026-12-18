@@ -136,11 +136,14 @@ export function paintSkylineDecor({
   // 2. Crisp inverted rectangular token blocks hugging the jagged ridge.
   ctx.globalAlpha = 1
   ctx.font = monoFont(fontSize, 600)
+  const narrow = w < 900
+  const pool = narrow ? tokens.filter(t => t.length <= 10) : tokens
+  const activeTokens = pool.length ? pool : tokens
   let col = 1 + Math.floor(noise(seed * 19) * 3)
   let tokenIdx = 0
   while (col < cols - 4) {
-    const gap = 3 + Math.floor(noise(tokenIdx * 53 + seed * 13) * 8)
-    const token = tokens[Math.floor(noise(tokenIdx * 89 + seed * 23) * tokens.length)]
+    const gap = (narrow ? 6 : 3) + Math.floor(noise(tokenIdx * 53 + seed * 13) * (narrow ? 9 : 8))
+    const token = activeTokens[Math.floor(noise(tokenIdx * 89 + seed * 23) * activeTokens.length)]
     const len = Math.min(token.length, cols - col - 1)
     if (len >= 3) {
       const anchorCol = Math.min(cols - 1, col + Math.floor(len * .5))

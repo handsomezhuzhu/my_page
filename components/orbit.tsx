@@ -50,6 +50,7 @@ export function Orbit({ footer = false }: { footer?: boolean }) {
     if (verse) layoutObserver.observe(stage)
 
     function move(e: PointerEvent) {
+      if (e.pointerType === "touch") return
       const box = canvas.getBoundingClientRect()
       pointerX = e.clientX - box.left
       pointerY = e.clientY - box.top
@@ -57,7 +58,7 @@ export function Orbit({ footer = false }: { footer?: boolean }) {
       hint.style.top = Math.min(box.height - 28, pointerY + 18) + "px"
     }
     function press(e: PointerEvent) {
-      if (e.button !== 0 || !e.isPrimary) return
+      if (e.pointerType === "touch" || e.button !== 0 || !e.isPrimary) return
       move(e)
       canvas.setPointerCapture(e.pointerId)
       down = performance.now() / 1000
@@ -103,16 +104,16 @@ export function Orbit({ footer = false }: { footer?: boolean }) {
         speed += (step / dt - speed) * (1 - Math.exp(-dt * 12))
       }
 
-      // First ring: Hero -> Dive -> Circular Iris -> Pure Poem -> ASCII Curtain -> Links.
-      // Closing ring: starts compact as it enters behind the dark mosaic seam, then
-      // zooms outward radially as the circular portal widens and the email scales
-      // forward smoothly into focus (0.54 -> 1.0).
+      // Normalize progress against the actual pinned scroll distance (`limit`)
+      // so mobile can use snappier track heights without shifting any choreography beat.
+      const u = pinned && limit > 0 ? clamp(travel / limit) : 0
+      const visualTravel = u * 3.15
       const trackTop = track.getBoundingClientRect().top
       const approach = footer && pinned ? clamp(1 - trackTop / h) : 1
-      const take = footer ? 0 : smooth((travel - .04) / .54)
-      const open = footer ? (pinned ? smooth(travel / .78) : 1) : 0
-      const iris = footer ? open : clamp((travel - .78) / .94) ** 1.45
-      const bridge = footer || !pinned ? 0 : clamp((travel - 2.12) / .96)
+      const take = footer ? 0 : smooth((u - .013) / .171)
+      const open = footer ? (pinned ? smooth(u / .82) : 1) : 0
+      const iris = footer ? open : clamp((u - .248) / .298) ** 1.45
+      const bridge = footer || !pinned ? 0 : clamp((u - .673) / .305)
       const handedOff = !footer && pinned && bridge >= .5
       const left = footer || mobile ? 0 : (w / 2 + 8) * (1 - take)
       const top = mobile && copy && (pinned || getComputedStyle(canvas).position === "absolute")
@@ -129,12 +130,12 @@ export function Orbit({ footer = false }: { footer?: boolean }) {
         canvas.toggleAttribute("data-verse", iris > 0)
         stage.toggleAttribute("data-handoff", handedOff)
         copy.style.setProperty("--take", String(take))
-        copy.style.transform = `translate${mobile ? "Y" : "X"}(${-96 * take}px)`
+        copy.style.transform = `translate${mobile ? "Y" : "X"}(${(mobile ? -56 : -96) * take}px)`
         copy.inert = take > .68 || handedOff
         verse.inert = iris < .7 || bridge > .12
         verse.style.clipPath = iris < 1 ? `circle(${aperture}px at center)` : "none"
         verse.style.visibility = iris === 0 || handedOff ? "hidden" : "visible"
-        if (iris >= .46 && !handedOff) verse.dataset.active = "true"
+        if (iris >= .35 && !handedOff) verse.dataset.active = "true"
         else if (iris < .08) delete verse.dataset.active
         // Scale gently into focus as the circular iris opens, with zero internal
         // horizontal slicing of the Chinese glyphs.
@@ -158,7 +159,7 @@ export function Orbit({ footer = false }: { footer?: boolean }) {
       const charge = !footer && down ? clamp((time - down) / 1.2) : 0
       const label = down ? charge === 1 ? "RELEASE" : "KEEP HOLDING" : "CLICK & HOLD"
       if (hint.textContent !== label) hint.textContent = label
-      const hidden = footer || reduced || !Number.isFinite(pointerX) || iris > 0
+      const hidden = footer || mobile || reduced || !Number.isFinite(pointerX) || iris > 0
       if (hint.hidden !== hidden) hint.hidden = hidden
 
       if (handedOff) {
@@ -169,15 +170,15 @@ export function Orbit({ footer = false }: { footer?: boolean }) {
       } else {
         if (footer || iris < 1) paint({
           width: w, height: h, left, top, shift: 0, time,
-          travel: footer ? .18 + approach * .14 + open * .84 : travel,
+          travel: footer ? .18 + approach * .14 + open * .84 : visualTravel,
           take: footer ? approach * .12 + open * .55 : take,
           speed: footer ? speed * .55 : speed,
           aperture,
-          intro: reduced || footer ? 1 : clamp((time - start - .16) / 2.04 + travel * 2),
+          intro: reduced || footer ? 1 : clamp((time - start - .16) / 2.04 + visualTravel * 2),
           charge: smooth(charge), releaseAge: Math.max(0, time - released),
           strength: footer || reduced ? 0 : strength,
-          pointerX: footer ? Infinity : pointerX,
-          pointerY: footer ? Infinity : pointerY,
+          pointerX: footer || mobile ? Infinity : pointerX,
+          pointerY: footer || mobile ? Infinity : pointerY,
         })
         if (!footer && iris > 0) {
           ctx.save()

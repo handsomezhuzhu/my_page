@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react"
 import { clamp, smooth } from "@/lib/ascii"
 import { homeLinks } from "@/lib/home-links"
 
-const DIGIT_SLOT_EM = 1.16
+const DIGIT_SLOT_EM = 1.28
 
 export function Directory() {
   const ref = useRef<HTMLElement>(null)
@@ -23,15 +23,21 @@ export function Directory() {
     function update() {
       const height = panel.offsetHeight || 1
       const pinned = getComputedStyle(panel).position === "sticky"
+      const compact = window.innerWidth < 900
       const offset = -track.getBoundingClientRect().top
       const p = offset / height
 
-      // Synced to the Motto -> Links ASCII curtain lifting off (p: 0.09 -> 0.53),
-      // then mechanical receipt feed (p: 0.53 -> 1.65), then graceful departure
-      // as the Links -> Features stepped skyline rises (p: 1.95 -> 2.65).
-      const arrive = pinned ? smooth((p - .09) / .44) : 1
-      const roll = pinned ? clamp((p - .53) / 1.12) : 1
-      const depart = pinned ? smooth((p - 1.95) / .70) : 0
+      // Synced to the Motto -> Links ASCII curtain lifting off, then mechanical
+      // receipt feed, then graceful departure into Features (tighter track on mobile).
+      const arrive = pinned
+        ? (compact ? smooth((p - .06) / .32) : smooth((p - .09) / .44))
+        : 1
+      const roll = pinned
+        ? (compact ? clamp((p - .38) / .64) : clamp((p - .53) / 1.12))
+        : 1
+      const depart = pinned
+        ? (compact ? smooth((p - 1.16) / .56) : smooth((p - 1.95) / .70))
+        : 0
 
       const ticketHeight = ticket.offsetHeight || 1
       const stops = [
@@ -79,7 +85,7 @@ export function Directory() {
     function focus() {
       if (!document.activeElement?.matches(":focus-visible")) return
       if (getComputedStyle(panel).position !== "sticky") return
-      if (track.getBoundingClientRect().top > -panel.offsetHeight * 1.6) {
+      if (track.getBoundingClientRect().top > -panel.offsetHeight * (window.innerWidth < 900 ? 1.0 : 1.6)) {
         track.querySelector("#links")!.scrollIntoView({ behavior: "instant" })
         update()
       }

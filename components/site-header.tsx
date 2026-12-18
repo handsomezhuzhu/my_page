@@ -57,9 +57,13 @@ export function SiteHeader() {
           <div className="dock-row">
             <a href="#top" className="monogram" aria-label="Simon 返回首頁" onClick={() => setOpen(false)}>S</a>
             <button ref={menu} className="menu" aria-expanded={open} aria-controls="navigation" onClick={() => setOpen(!open)}>
-              Menu <span>{open ? "−" : "+"}</span>
+              <span className="menu-brand">SIMON ZHU</span>
+              <span className="menu-toggle">{open ? "CLOSE −" : "MENU +"}</span>
             </button>
             <nav id="navigation" aria-label="站點導覽">
+              <a href="#links" className="nav-links-jump" onClick={() => setOpen(false)}>
+                <RollingText>Links</RollingText>
+              </a>
               {homeLinks.map(link => (
                 <a key={link.id} href={"#" + link.id} aria-current={current === link.id ? "location" : undefined}
                   onClick={() => setOpen(false)} className={link.isNew ? "new-dot" : ""}>
