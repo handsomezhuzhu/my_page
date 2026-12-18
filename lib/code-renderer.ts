@@ -39,13 +39,14 @@ function createPrinter(ctx: CanvasRenderingContext2D, font: number, cols: number
 
 function grid(ctx: CanvasRenderingContext2D, w: number, h: number, dpr: number) {
   const compact = stacked(w, h)
-  const cols = Math.max(1, Math.round(compact ? w / 6 : Math.min(235, w / 7.5)))
+  const cols = Math.max(1, Math.round(compact ? w / 6.6 : Math.min(235, w / 7.5)))
   const dx = w / cols
   const rows = Math.max(1, Math.round(h / (dx * 1.86)))
   const dy = h / rows
-  // Keep desktop ASCII sculptures clear of the centered top floating navbar.
-  const size = Math.min(w * (compact ? 1.02 : .505), h * (compact ? .51 : .82))
-  const cx = w * (compact ? .5 : .73), cy = h * (compact ? .67 : .545)
+  // Keep desktop sculptures clear of top dock; keep mobile sculptures crisp
+  // and fully framed between the top heading and bottom chapter HUD.
+  const size = Math.min(w * (compact ? .82 : .505), h * (compact ? .43 : .82))
+  const cx = w * (compact ? .5 : .73), cy = h * (compact ? .655 : .545)
   const font = Math.round(dx * 1.5 * dpr)
   const print = createPrinter(ctx, font, cols, rows, dx * dpr, dy * dpr)
   const flow = new GlyphFlow(cols * rows)
@@ -139,10 +140,10 @@ export function createCodeRenderer(ctx: CanvasRenderingContext2D) {
         if (px < 0 || px >= w || py < 0 || py >= h) continue
 
         const highlight = .5 + .5 * Math.sin(u * 14 - time * .92 + wave * 2 + p * 3)
-        const ambient = .034 + .022 * highlight
-        const depth = .62 + .31 * light + .23 * highlight
+        const ambient = compact ? (.02 + .014 * highlight) : (.034 + .022 * highlight)
+        const depth = (compact ? .74 : .62) + .31 * light + .23 * highlight
         const glint = Math.max(0, 6 * highlight - 5) ** 3 * .29
-        const shading = shape * (.74 + .45 * shape) * (depth + glint) * (.76 + .32 * rand)
+        const shading = shape * ((compact ? .88 : .74) + .45 * shape) * (depth + glint) * (.78 + .28 * rand)
         const displaced = pointerLight * .28 * dust + spray * (.16 + .92 * dust)
         const alpha = (ambient + shading * (1 - .7 * spray) + displaced) * (1 - .72 * pointerLight)
         const disrupted = Math.max(spray, pointerLight, shape * .075)

@@ -34,6 +34,7 @@ export function animate(canvas: HTMLCanvasElement, draw: Frame, fps: number) {
   let visible = false
   let frame = 0
   let last = 0
+  let force = true
   function refresh() {
     if (visible && !frame) frame = requestAnimationFrame(paint)
   }
@@ -41,27 +42,35 @@ export function animate(canvas: HTMLCanvasElement, draw: Frame, fps: number) {
     frame = 0
     if (!visible) return
     if (!motion.matches) refresh()
-    if (!motion.matches && now - last < 1000 / fps - 1) return
-    last = now
     const w = canvas.clientWidth, h = canvas.clientHeight
     if (!w || !h) return
-    const ratio = Math.min(devicePixelRatio, 2, 2560 / Math.max(w, h))
+    const maxRatio = w < 900 ? 1.5 : 2
+    const ratio = Math.min(devicePixelRatio, maxRatio, 2560 / Math.max(w, h))
     const width = Math.round(w * ratio), height = Math.round(h * ratio)
-    if (canvas.width !== width || canvas.height !== height) {
+    const resized = canvas.width !== width || canvas.height !== height
+    if (resized) {
       canvas.width = width
       canvas.height = height
     }
+    const targetFps = w < 900 ? Math.min(fps, 40) : fps
+    if (!force && !resized && !motion.matches && now - last < 1000 / targetFps - 1) return
+    force = false
+    last = now
     draw(w, h, motion.matches ? 0 : now * 0.001, motion.matches)
   }
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting
+    if (visible) force = true
+    refresh()
+  }, { rootMargin: "200px 0px" })
+  observer.observe(canvas)
+  const resize = new ResizeObserver(() => {
+    force = true
     refresh()
   })
-  observer.observe(canvas)
-  const resize = new ResizeObserver(refresh)
   resize.observe(canvas)
   motion.addEventListener("change", refresh)
-  window.addEventListener("scroll", refresh)
+  window.addEventListener("scroll", refresh, { passive: true })
   return () => {
     cancelAnimationFrame(frame)
     observer.disconnect()
