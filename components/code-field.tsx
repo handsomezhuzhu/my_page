@@ -5,6 +5,7 @@ import { animate, noise, smooth } from "@/lib/ascii"
 import { createCodeRenderer, stacked } from "@/lib/code-renderer"
 import { buildSkyline, paintSkylineDecor, seamTokens } from "@/lib/seam"
 import { homeLinks } from "@/lib/home-links"
+import { RollingText } from "./rolling-text"
 
 type Edge = "enter" | "orbit" | "paper"
 
@@ -118,6 +119,8 @@ export function CodeField() {
     const hudIndex = hud?.querySelector<HTMLElement>(".hud-index")
     const hudName = hud?.querySelector<HTMLElement>(".hud-name")
     const hudPips = hud ? Array.from(hud.querySelectorAll<HTMLElement>(".hud-pips a")) : []
+    const mobileStage = canvas.parentElement!.querySelector<HTMLElement>(".mobile-stage")
+    const mobileCards = mobileStage ? Array.from(mobileStage.querySelectorAll<HTMLElement>(".mobile-card")) : []
     let pointer: { x: number; y: number } | null = null
     let lastActive = -1
 
@@ -153,9 +156,7 @@ export function CodeField() {
       const goal = -first.top / first.height
       const compact = stacked(w, h)
       const inside = Math.max(0, Math.min(sections.length - 1, goal))
-      // On phones the two titles occupy the same slot. Complete the
-      // hand-off even when a swipe ends exactly between chapters.
-      const target = compact && inside === goal ? Math.round(goal) : goal
+      const target = goal
       const dt = time - previous
       previous = time
       if (reduced || dt > .25 || dt <= 0 || Math.abs(target - position) > 1.3) {
@@ -163,45 +164,55 @@ export function CodeField() {
         speed = 0
       } else {
         const delta = target - position
-        const limit = compact ? dt * 2.5 : Infinity
-        const step = Math.sign(delta) * Math.min(limit, Math.abs(delta) * (1 - Math.exp(-dt * 13)))
+        const step = Math.sign(delta) * Math.abs(delta) * (1 - Math.exp(-dt * (compact ? 16 : 13)))
         position = Math.abs(delta) < .001 ? target : position + step
         speed += (step / dt - speed) * (1 - Math.exp(-dt * 12))
       }
-      const title = compact && inside === goal ? position : goal
+      const title = goal
       const layout = [w, h, goal, title, reduced].join("/")
       if (layout !== lastLayout) {
         lastLayout = layout
         const active = Math.max(0, Math.min(homeLinks.length - 1, Math.round(inside)))
-        const hudVisible = goal > -.55 && goal < sections.length - .35
+        const stageVisible = goal > -.48 && goal < sections.length - .42
         if (hud) {
-          hud.style.setProperty("--hud-show", reduced ? "1" : hudVisible ? "1" : "0")
+          hud.style.setProperty("--hud-show", reduced ? "1" : stageVisible ? "1" : "0")
           hud.style.setProperty("--hud-progress", String(inside / Math.max(1, homeLinks.length - 1)))
+        }
+        if (mobileStage) {
+          mobileStage.style.setProperty("--stage-show", reduced ? "1" : stageVisible ? "1" : "0")
+          mobileStage.toggleAttribute("data-hidden", !reduced && !stageVisible)
         }
         if (active !== lastActive) {
           lastActive = active
           if (hudIndex) hudIndex.textContent = `0${active + 1}`
           if (hudName) hudName.textContent = homeLinks[active].name
           hudPips.forEach((pip, idx) => pip.toggleAttribute("data-active", idx === active))
+          mobileCards.forEach((card, idx) => {
+            const state = idx < active ? "past" : idx > active ? "future" : "active"
+            card.dataset.state = state
+            card.inert = state !== "active"
+          })
         }
-        sections.forEach((section, i) => {
-          const distance = title - i
-          const enter = compact ? smooth((distance + .78) / .56) : smooth((distance + .82) / .41)
-          const leave = compact ? smooth((distance - .22) / .56) : smooth((distance - .39) / .41)
-          const drift = compact ? 100 * (inside - i) : 28 * distance
-          const offstage = compact ? Math.abs(distance) > .5 : enter < .1 || leave > .9
-          section.toggleAttribute("data-offstage", !reduced && offstage)
-          section.style.setProperty("--enter", String(reduced ? 1 : enter))
-          section.style.setProperty("--leave", String(reduced ? 0 : leave))
-          section.style.setProperty("--drift", (reduced ? 0 : Math.max(-100, Math.min(100, drift))) + "svh")
-        })
+        if (!compact) {
+          sections.forEach((section, i) => {
+            const distance = title - i
+            const enter = smooth((distance + .82) / .41)
+            const leave = smooth((distance - .39) / .41)
+            const drift = 28 * distance
+            const offstage = enter < .1 || leave > .9
+            section.toggleAttribute("data-offstage", !reduced && offstage)
+            section.style.setProperty("--enter", String(reduced ? 1 : enter))
+            section.style.setProperty("--leave", String(reduced ? 0 : leave))
+            section.style.setProperty("--drift", (reduced ? 0 : Math.max(-100, Math.min(100, drift))) + "svh")
+          })
+        }
       }
-      const local = !reduced && pointer ? { x: pointer.x - box.left, y: pointer.y - box.top } : null
+      const local = !reduced && !compact && pointer ? { x: pointer.x - box.left, y: pointer.y - box.top } : null
       if (local) {
         hint.style.left = Math.min(w - 55, local.x + 20) + "px"
         hint.style.top = Math.min(h - 28, local.y + 20) + "px"
       }
-      hint.hidden = !local || local.y < 0 || local.y > h
+      hint.hidden = compact || !local || local.y < 0 || local.y > h
       renderer.render({ w, h, time, position: reduced ? Math.round(position) : position, speed, pointer: local })
     }, 60)
     return () => {
@@ -219,6 +230,17 @@ export function CodeField() {
     <div className="field">
       <canvas ref={field} aria-hidden="true" />
       <span className="hint" aria-hidden="true" hidden>CLICK</span>
+      <div className="mobile-stage">
+        {homeLinks.map((link, i) => (
+          <div key={link.id} className="mobile-card" data-state={i === 0 ? "active" : "future"}>
+            <a href={link.href} target={link.id === "email" ? undefined : "_blank"} rel="noopener noreferrer">
+              <p className="caption"><i className="mobile-tick" aria-hidden="true" />00{i + 1} / {link.label} {link.isNew && <em>New</em>}</p>
+              <strong className="mobile-heading">{link.name}</strong>
+              <span className="go"><RollingText>{link.action}</RollingText> <b aria-hidden="true">↗</b></span>
+            </a>
+          </div>
+        ))}
+      </div>
       <div className="chapter-hud" aria-label="展示章节进度">
         <span className="hud-count"><b className="hud-index">01</b> / 0{homeLinks.length}</span>
         <span className="hud-pips">
