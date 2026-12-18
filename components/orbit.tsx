@@ -1,11 +1,9 @@
 "use client"
 
 import { useEffect, useRef } from "react"
-import { animate, atlas, clamp, noise, smooth } from "@/lib/ascii"
+import { animate, clamp, smooth } from "@/lib/ascii"
+import { createOrbit } from "@/lib/orbit"
 import { homeLinks } from "@/lib/home-links"
-
-const phrase = "SIMON ZHU / CODE & WORDS <SIMON.ZHU /> "
-const tau = Math.PI * 2
 
 export function Orbit({ footer = false }: { footer?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -13,27 +11,29 @@ export function Orbit({ footer = false }: { footer?: boolean }) {
     const canvas = ref.current!
     const ctx = canvas.getContext("2d")
     if (!ctx) return
+    const paint = createOrbit(ctx, footer)
     const stage = canvas.parentElement!
     const hint = stage.querySelector<HTMLElement>(".hint")!
     const summary = stage.querySelector<HTMLElement>(".summary")
     const receipt = summary?.querySelector<HTMLElement>(".receipt")
-    const counter = summary?.querySelector<HTMLElement>(".counter span")
+    const counter = summary?.querySelector<HTMLElement>(".digits > span")
     const rows = summary?.querySelectorAll("li")
     const copy = stage.querySelector<HTMLElement>(".hero-copy")
     const track = stage.parentElement!
-    const glyphs = atlas(28)
     const start = performance.now() / 1000
     let down = 0, released = -10, strength = 0
     let previousLayout = ""
-    let pointer = false
+    let pointerX = Infinity, pointerY = Infinity
+    let lastTime = -1, travel = 0, speed = 0
     function move(e: PointerEvent) {
-      pointer = true
       const box = canvas.getBoundingClientRect()
-      hint.style.left = Math.min(box.width - 115, e.clientX - box.left + 18) + "px"
-      hint.style.top = Math.min(box.height - 28, e.clientY - box.top + 18) + "px"
+      pointerX = e.clientX - box.left
+      pointerY = e.clientY - box.top
+      hint.style.left = Math.min(box.width - 115, pointerX + 18) + "px"
+      hint.style.top = Math.min(box.height - 28, pointerY + 18) + "px"
     }
     function press(e: PointerEvent) {
-      if (e.button !== 0) return
+      if (e.button !== 0 || !e.isPrimary) return
       move(e)
       canvas.setPointerCapture(e.pointerId)
       down = performance.now() / 1000
@@ -41,11 +41,13 @@ export function Orbit({ footer = false }: { footer?: boolean }) {
     function release(e: PointerEvent) {
       if (!down) return
       released = performance.now() / 1000
-      strength = clamp((released - down) / 1.2)
+      strength = smooth((released - down) / 1.2)
       down = 0
-      pointer = e.pointerType === "mouse" && canvas.matches(":hover")
+      if (e.pointerType !== "mouse" || !canvas.matches(":hover")) leave()
     }
-    function leave() { if (!down) pointer = false }
+    function leave() {
+      if (!down) pointerX = pointerY = Infinity
+    }
     canvas.addEventListener("pointermove", move)
     canvas.addEventListener("pointerdown", press)
     canvas.addEventListener("lostpointercapture", release)
@@ -54,88 +56,68 @@ export function Orbit({ footer = false }: { footer?: boolean }) {
     const stop = animate(canvas, (w, h, time, reduced) => {
       const pinned = !footer && getComputedStyle(stage).position === "sticky"
       const mobile = w < 900
-      const scroll = pinned ? clamp(-track.getBoundingClientRect().top / (track.offsetHeight - h)) : 0
-      // First move the seam to the edge, then travel through the opening.
-      const take = smooth(scroll / .24)
-      const zoom = smooth((scroll - .21) / .46)
-      const iris = Math.pow(clamp((scroll - .32) / .35), 2.5)
-      const roll = pinned ? clamp((scroll - .67) / .325) : 1
-      const x = footer || mobile ? 0 : (w / 2 + 8) * (1 - take)
-      const y = mobile && copy && (pinned || getComputedStyle(canvas).position === "absolute")
+      // Distances are in viewport heights. Ease the visual camera, leaving
+      // native scrolling, keyboard navigation and touch momentum untouched.
+      const target = pinned ? -track.getBoundingClientRect().top / h : 0
+      const dt = time - lastTime
+      lastTime = time
+      if (!pinned || dt <= 0 || dt > .35 || target > 2.6) {
+        travel = Math.min(2.6, target)
+        speed = 0
+      } else {
+        const delta = target - travel
+        const step = Math.sign(delta) * Math.min(Math.abs(delta) * (1 - Math.exp(-dt * 8)), dt * 4.4)
+        travel = Math.abs(delta) < .001 ? target : travel + step
+        speed += (step / dt - speed) * (1 - Math.exp(-dt * 12))
+      }
+
+      // 0.04–0.60: cover the copy. 0.82–1.90: travel through the centre.
+      // The last 0.7 viewport feeds the directory through the scanner.
+      const take = smooth((travel - .04) / .56)
+      const iris = clamp((travel - .82) / 1.08) ** 1.5
+      const roll = pinned ? clamp((travel - 1.9) / .69) : 1
+      const left = footer || mobile ? 0 : (w / 2 + 8) * (1 - take)
+      const top = mobile && copy && (pinned || getComputedStyle(canvas).position === "absolute")
         ? copy.offsetHeight * (1 - take) : 0
-      const cx = (w + x) / 2, cy = (h + y) / 2
-      const radius = Math.hypot(w - cx, h - cy)
-      const layout = [w, h, pinned, scroll, y].join("/")
+      const aperture = iris * (Math.hypot(w, h) * .5 + 2)
+      const layout = [w, h, pinned, travel, top].join("/")
       if (layout !== previousLayout && copy && summary && receipt && counter) {
         previousLayout = layout
-        canvas.style.clipPath = `inset(${y}px 0 0 ${x}px)`
-        copy.style.opacity = String(clamp(1 - take * 1.6))
+        canvas.style.clipPath = `inset(${top}px 0 0 ${left}px)`
+        copy.style.setProperty("--take", String(take))
         copy.style.transform = `translate${mobile ? "Y" : "X"}(${-96 * take}px)`
-        copy.inert = take > .6
+        copy.inert = take > .68
         summary.inert = pinned && iris < .85
-        summary.style.clipPath = pinned ? `circle(${iris * (radius + 2)}px at center)` : "none"
+        summary.style.clipPath = pinned && iris < 1 ? `circle(${aperture}px at center)` : "none"
         summary.style.visibility = pinned && iris === 0 ? "hidden" : "visible"
-        summary.style.setProperty("--scale", String(pinned ? .68 + .32 * Math.sqrt(iris) : 1))
-        receipt.style.setProperty("--lift", (1 - roll) * (mobile ? 24 : 58) + "svh")
-        const count = Math.round(roll * homeLinks.length)
-        const digits = String(count).padStart(2, "0")
-        if (counter.textContent !== digits) counter.textContent = digits
-        rows?.forEach((row, i) => row.toggleAttribute("data-lit", roll > 0 && roll < 1 && i === Math.floor(roll * rows.length)))
+        summary.style.setProperty("--scale", String(pinned ? .52 + .48 * Math.sqrt(iris) : 1))
+        summary.style.setProperty("--reveal", String(pinned ? smooth((travel - 1.09) / .72) : 1))
+        receipt.style.setProperty("--lift", (1 - roll) * (mobile ? 7 : 55) + "svh")
+        const value = roll * homeLinks.length
+        const digit = Math.floor(value)
+        const advance = smooth((value - digit - .22) / .56)
+        counter.style.transform = `translateY(-${digit + advance}em)`
+        rows?.forEach((row, i) => {
+          row.toggleAttribute("data-lit", roll > 0 && roll < 1 && i === Math.floor(roll * rows.length))
+          const appear = pinned ? smooth((travel - 1.36 - i * .115) / .38) : 1
+          row.style.setProperty("--row", String(appear))
+        })
         receipt.style.setProperty("--roll", String(roll))
       }
       const charge = down ? clamp((time - down) / 1.2) : 0
-      const burst = reduced ? 0 : strength * Math.exp(-4 * (time - released))
       const label = down ? charge === 1 ? "RELEASE" : "KEEP HOLDING" : "CLICK & HOLD"
       if (hint.textContent !== label) hint.textContent = label
-      const hidden = reduced || !pointer || iris > 0
+      const hidden = reduced || !Number.isFinite(pointerX) || iris > 0
       if (hint.hidden !== hidden) hint.hidden = hidden
       if (iris === 1) return
 
-      const dpr = canvas.width / w
-      ctx.resetTransform()
-      ctx.fillStyle = "#232323"
-      ctx.fillRect(0, 0, canvas.width, canvas.height)
-      ctx.imageSmoothingEnabled = false
-      const base = (mobile ? 17 : 21.5) * (footer ? 1.38 : 1)
-      const spacing = base * (1 + .38 * take + 3.9 * zoom + .44 * burst)
-      const intro = reduced || footer ? 1 : clamp((time - start) / 1.5)
-      const rings = Math.ceil(radius / spacing) + 1
-      ctx.fillStyle = "white"
-      for (let i = 1; i <= rings; i++) {
-        const seed = noise(i * 741)
-        const edge = smooth((intro * 1.3 - i / rings) / .28)
-        if (edge <= 0) continue
-        const r = (i + .24 + .55 * charge * Math.sin(i * .68 - time * 5)) * spacing
-        if (r < radius * iris - spacing) continue
-        const depth = clamp(i / 22)
-        const size = spacing * (.55 + .32 * depth)
-        const n = Math.ceil(tau * r / (size * .63))
-        const spin = time * (.045 + seed * .085) * (i % 3 ? 1 : -1)
-        const angle = seed * tau + spin + .52 * take + zoom + (charge * 1.6 + burst * 1.6) * (1 - depth * .72)
-        const offset = Math.floor(seed * phrase.length)
-        for (let j = 0; j < n; j++) {
-          const a = angle - j * tau / n
-          const c = Math.cos(a), s = Math.sin(a)
-          const px = cx + r * c, py = cy + r * s
-          if (px < x - size || px > w + size || py < y - size || py > h + size) continue
-          // Independent arcs break up the text while the dotted tracks stay intact.
-          const wave = .46 * c + .32 * Math.sin(a * 2 + time * .26 + i * .43)
-            + .34 * Math.sin(a * 3 - time * .37 + seed * 19) + seed * .62 - .395 + depth * .33
-          const light = smooth((wave + .13 - .27 * noise(j * 17 + i * 143)) * 5)
-          const char = phrase[(j + offset) % phrase.length]
-          if (light < .05 || char === " ") {
-            ctx.globalAlpha = edge * .31
-            ctx.fillRect((px * dpr) | 0, (py * dpr) | 0, Math.max(1, size * dpr * .065), Math.max(1, size * dpr * .065))
-          } else {
-            ctx.globalAlpha = edge * light * (.72 + .28 * depth)
-            ctx.setTransform(s * dpr, -c * dpr, c * dpr, s * dpr, px * dpr, py * dpr)
-            ctx.drawImage(glyphs, (char.charCodeAt(0) - 32) * 28, 0, 28, 28, -size / 2, -size / 2, size, size)
-            ctx.resetTransform()
-          }
-        }
-      }
-      ctx.globalAlpha = 1
-    }, 45)
+      paint({
+        width: w, height: h, left, top, time, travel, take, speed, aperture,
+        intro: reduced || footer ? 1 : clamp((time - start - .16) / 2.04 + travel * 2),
+        charge: smooth(charge), releaseAge: Math.max(0, time - released),
+        strength: reduced ? 0 : strength, pointerX, pointerY,
+      })
+    }, footer ? 30 : 60)
     return () => {
       stop()
       canvas.removeEventListener("pointermove", move)

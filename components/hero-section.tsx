@@ -10,7 +10,13 @@ export function HeroSection() {
       <div className="stage">
         <div className="hero-copy">
           <p className="caption">Personal Homepage — 个人主页</p>
-          <h1>SIMON ZHU</h1>
+          <h1 aria-label="SIMON ZHU">
+            {Array.from("SIMON ZHU", (letter, i) => (
+              <span key={i} aria-hidden="true" style={{ animationDelay: 130 + i * 36 + "ms" }}>
+                {letter === " " ? "\u00a0" : letter}
+              </span>
+            ))}
+          </h1>
           <p className="intro-text">独立思考，明辨是非。<br />Est. 2025 &nbsp;/&nbsp; Code &amp; Words</p>
           <div className="actions">
             <a className="split" href="#links" aria-label="All links 全部链接">
@@ -25,9 +31,15 @@ export function HeroSection() {
         <div className="summary">
           <div className="motto">
             <p className="caption">Motto / 座右铭</p>
-            <blockquote>同是天涯沦落人<br />相逢何必曾相识</blockquote>
+            <blockquote><span>同是天涯沦落人</span><span>相逢何必曾相识</span></blockquote>
             <cite>白居易 · 琵琶行</cite>
-            <div className="counter" aria-hidden="true">~<span>0{homeLinks.length}</span></div>
+            <div className="counter" aria-hidden="true">
+              ~0<span className="digits">
+                <span style={{ transform: `translateY(-${homeLinks.length}em)` }}>
+                  {Array.from({ length: homeLinks.length + 1 }, (_, n) => <span key={n}>{n}</span>)}
+                </span>
+              </span>
+            </div>
             <h2 className="caption">Links <small>链接</small></h2>
           </div>
           <div className="receipt">
