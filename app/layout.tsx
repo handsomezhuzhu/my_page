@@ -1,42 +1,23 @@
-import type React from "react"
 import type { Metadata } from "next"
-import { Geist, Geist_Mono, Noto_Serif_TC } from "next/font/google"
+import { Geist, Geist_Mono } from "next/font/google"
 import "./globals.css"
-import "./scene-transitions.css"
 
 const favicon = `${process.env.NEXT_PUBLIC_BASEPATH ?? ""}/favicon.ico`
-
-const geistSans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" })
-const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" })
-const notoSerifTC = Noto_Serif_TC({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-noto-serif",
-})
+const sans = Geist({ subsets: ["latin"], variable: "--sans" })
+const mono = Geist_Mono({ subsets: ["latin"], variable: "--mono" })
 
 export const viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" } as const
 
 export const metadata: Metadata = {
   title: "SIMON ZHU",
   description: "同是天涯淪落人，相逢何必曾相識",
-  icons: {
-    icon: favicon,
-    apple: favicon,
-  },
+  icons: { icon: favicon, apple: favicon },
 }
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode
-}>) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="zh-HK">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} ${notoSerifTC.variable} font-serif antialiased`}
-      >
-        {children}
-      </body>
+      <body className={`${sans.variable} ${mono.variable}`}>{children}</body>
     </html>
   )
 }
