@@ -75,7 +75,6 @@ export function SiteHeader() {
         <a href="#top" aria-label="返回首页"><i /><i /><i /></a>
         <a href="#links" aria-label="直达全部链接"><i /><i /><i /><i /><i /><i /><i /></a>
       </div>
-      <a className="quick" href="#links" aria-label="查看全部链接"><span>LINKS</span><b>+</b></a>
     </>
   )
 }

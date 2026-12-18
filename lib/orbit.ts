@@ -55,7 +55,7 @@ export function createOrbit(ctx: CanvasRenderingContext2D, footer: boolean, glyp
     const cx = (width + left) / 2, cy = (height + top) / 2 + shift
     const extent = Math.hypot(width - cx, height - cy + 2 * shift)
     const ratio = ctx.canvas.width / width
-    const base = footer ? Math.min(width < 900 ? 23.5 : 36, height * .046) : width < 900 ? 17 : 21.5
+    const base = footer ? Math.min(width < 900 ? 18 : 26, height * .035) : width < 900 ? 17 : 21.5
     const dive = Math.max(0, travel - .5)
     const zoom = dive ** 1.5
     const spacing = base * (1 + .4 * take + 3.55 * zoom)

@@ -6,6 +6,8 @@ const favicon = `${process.env.NEXT_PUBLIC_BASEPATH ?? ""}/favicon.ico`
 const sans = Geist({ subsets: ["latin"], variable: "--sans" })
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--mono" })
 
+export const viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" } as const
+
 export const metadata: Metadata = {
   title: "SIMON ZHU",
   description: "同是天涯沦落人，相逢何必曾相识",

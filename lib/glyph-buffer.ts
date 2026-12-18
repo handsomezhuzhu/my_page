@@ -1,6 +1,5 @@
-// For upright letters, store only pixels touched by the type. Both the
-// grid and the river can upload a single frame instead of thousands of
-// individual drawImage calls. Offsets address the alpha channel directly.
+// For upright letters, store only pixels touched by the type. The grid can
+// upload a single frame instead of thousands of individual drawImage calls.
 export function glyphBuffer(width: number, height: number, tone: number) {
   const frame = new ImageData(width, height)
   const pixels = new Uint32Array(frame.data.buffer)
@@ -23,19 +22,32 @@ export function glyphBuffer(width: number, height: number, tone: number) {
         for (let x = 0; x < size; x++) {
           const a = ink[(y * sheet.width + code * size + x) * 4 + 3]
           if (!a) continue
-          offsets.push((y * width + x) * 4 + 3)
+          offsets.push((y * width + x) * 4)
           coverage.push(a)
         }
       }
       return { offsets: Int32Array.from(offsets), coverage: Uint8Array.from(coverage) }
     })
 
-    return (code: number, origin: number, opacity: number) => {
+    return (code: number, origin: number, opacity: number, accent = false) => {
       const { offsets, coverage } = sprites[code]
       const data = frame.data
-      for (let k = 0; k < offsets.length; k++) {
-        const a = origin * 4 + offsets[k]
-        data[a] += opacity * coverage[k] * (1 - data[a] / 255)
+      const base = origin * 4
+      if (!accent) {
+        for (let k = 0; k < offsets.length; k++) {
+          const a = base + offsets[k] + 3
+          data[a] += opacity * coverage[k] * (1 - data[a] / 255)
+        }
+      } else {
+        // Subtle warm-amber (#ffa000) highlight tint for active transition wave glints.
+        for (let k = 0; k < offsets.length; k++) {
+          const p = base + offsets[k]
+          data[p] = 255
+          data[p + 1] = 160
+          data[p + 2] = 0
+          const a = p + 3
+          data[a] += opacity * coverage[k] * (1 - data[a] / 255)
+        }
       }
     }
   }

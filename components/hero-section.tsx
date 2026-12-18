@@ -1,5 +1,6 @@
 import { Orbit } from "./orbit"
 import { RollingText } from "./rolling-text"
+import { VerseTypewriter } from "./verse-typewriter"
 
 export function HeroSection() {
   return (
@@ -15,25 +16,18 @@ export function HeroSection() {
               </span>
             ))}
           </h1>
-          <p className="intro-text">独立思考，明辨是非。<br />Est. 2025 &nbsp;/&nbsp; Code &amp; Words</p>
+          <p className="intro-text">Est. 2025 &nbsp;/&nbsp; Code &amp; Words</p>
           <div className="actions">
-            <a className="split" href="#links" aria-label="All links 全部链接">
-              <span><RollingText>All</RollingText></span>
-              <span className="new-dot"><RollingText>Links</RollingText></span>
-            </a>
-            <a className="secondary" href="#about"><RollingText>About me</RollingText></a>
+            <p className="split motto-badge" aria-label="独立思考，明辨是非">
+              <span><RollingText>独立思考</RollingText></span>
+              <span className="motto-light"><RollingText>明辨是非</RollingText></span>
+            </p>
           </div>
-          <a href="#motto" className="dive" aria-label="向下查看座右铭"><i /><RollingText>Scroll to dive in</RollingText></a>
+          <a href="#motto" className="dive" aria-label="向下查看琵琶行诗句"><i /><RollingText>Scroll to dive in</RollingText></a>
         </section>
         <Orbit />
-        <section className="verse" aria-labelledby="verse-title">
-          <h2 className="caption" id="verse-title">Motto / 座右铭</h2>
-          <blockquote>
-            <span>同是天涯沦落人</span>
-            <span>相逢何必曾相识</span>
-          </blockquote>
-          <cite>白居易 · 琵琶行</cite>
-        </section>
+        <VerseTypewriter />
+        <canvas className="curtain" aria-hidden="true" hidden />
       </div>
     </div>
   )
