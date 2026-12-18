@@ -1,42 +1,51 @@
-import { Reveal } from "@/components/reveal"
-import { ScrollCue } from "@/components/scroll-cue"
+import { RollingText } from "./rolling-text"
+import { Orbit } from "./orbit"
+import { homeLinks } from "@/lib/home-links"
 
 export function HeroSection() {
   return (
-    <div className="scene-frame-hero relative z-10 flex min-h-svh flex-col justify-center px-6 md:px-10 lg:px-16">
-      <div className="hero-scroll-copy on-particles max-w-2xl -translate-y-6 md:-translate-y-10">
-        <Reveal>
-          <p className="mb-8 flex items-center gap-4 font-mono text-[10px] tracking-[0.4em] text-muted-foreground/80 uppercase">
-            <span className="h-px w-10 bg-foreground/30" />
-            Personal&nbsp;Homepage&nbsp;—&nbsp;个人主页
-          </p>
-        </Reveal>
-
-        <Reveal delay={110}>
-          <h1 className="font-serif text-[12vw] leading-[0.95] font-light tracking-[0.08em] text-foreground sm:text-6xl md:text-7xl lg:text-8xl">
-            <span className="hero-title-word">SIMON</span>
-            &nbsp;
-            <span className="hero-title-word">ZHU</span>
-          </h1>
-        </Reveal>
-
-        <Reveal delay={230}>
-          <div className="mt-10 flex items-center gap-5">
-            <span className="h-px flex-1 bg-gradient-to-r from-foreground/25 to-transparent" />
-            <p className="font-mono text-[10px] leading-relaxed tracking-[0.3em] text-muted-foreground/70 uppercase">
-              Est.&nbsp;2025&nbsp;&nbsp;/&nbsp;&nbsp;Code&nbsp;&&nbsp;Words
-            </p>
+    <section className="intro">
+      <div className="marker" id="motto" tabIndex={-1} />
+      <div className="marker" id="links" tabIndex={-1} />
+      <div className="stage">
+        <div className="hero-copy">
+          <p className="caption">Personal Homepage — 个人主页</p>
+          <h1>SIMON ZHU</h1>
+          <p className="intro-text">独立思考，明辨是非。<br />Est. 2025 &nbsp;/&nbsp; Code &amp; Words</p>
+          <div className="actions">
+            <a className="split" href="#links" aria-label="All links 全部链接">
+              <span><RollingText>All</RollingText></span>
+              <span className="new-dot"><RollingText>Links</RollingText></span>
+            </a>
+            <a className="secondary" href="#about"><RollingText>About me</RollingText></a>
           </div>
-        </Reveal>
-
-        <Reveal delay={340}>
-          <p className="mt-8 max-w-md font-serif text-base leading-loose tracking-[0.1em] text-foreground/80 md:text-lg">
-            独立思考，明辨是非。
-          </p>
-        </Reveal>
+          <a href="#motto" className="dive" aria-label="向下查看座右铭"><i /><RollingText>Scroll to dive in</RollingText></a>
+        </div>
+        <Orbit />
+        <div className="summary">
+          <div className="motto">
+            <p className="caption">Motto / 座右铭</p>
+            <blockquote>同是天涯沦落人<br />相逢何必曾相识</blockquote>
+            <cite>白居易 · 琵琶行</cite>
+            <div className="counter" aria-hidden="true">~<span>0{homeLinks.length}</span></div>
+            <h2 className="caption">Links <small>链接</small></h2>
+          </div>
+          <div className="receipt">
+            <div className="receipt-title"><span>Simon Zhu</span><span>Est. 2025</span></div>
+            <ul>
+              {homeLinks.map((link, i) => (
+                <li key={link.id}>
+                  <a href={link.href} target={link.id === "email" ? undefined : "_blank"} rel="noopener noreferrer">
+                    <span>0{i + 1}</span><strong>{link.name}</strong>{link.isNew && <em>New</em>}
+                    <i /><span>{link.label}</span>↗
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <div className="scan" />
+          </div>
+        </div>
       </div>
-
-      <ScrollCue href="#motto" label="向下查看" delay={500} />
-    </div>
+    </section>
   )
 }

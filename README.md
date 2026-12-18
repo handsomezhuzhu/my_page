@@ -6,7 +6,7 @@
 
 ## 简体中文
 
-一个简约高级风格的个人主页，基于 Next.js 构建，滚动驱动粒子形态变换。
+`codex/ascii-portfolio` 基于 Next.js 构建，使用 Canvas 2D 绘制 ASCII 动效。页面布局和滚动效果参考 [The Content Architecture](https://www.contentarchitecture.dev/)。
 
 本仓库通过分支维护两个语言版本，除字体、文案与页脚备案信息外完全一致：
 
@@ -17,10 +17,9 @@
 
 ### 功能特点
 
-- 纯色简约设计，深色衬线美学
-- 滚动驱动的粒子形态变换（无限回廊 / 墨环 / 点阵地球）
-- 自建像素光栅器渲染数万粒子，自适应画质
-- 光标光晕效果、按钮悬停微交互
+- 首屏字符环支持长按和释放，向下滚动会从圆心展开座右铭和链接目录
+- 七个站点入口各有对应的字符图形，点击字符区域可触发波纹
+- 系统开启减少动态效果后，页面使用静态画面和普通滚动布局
 - 响应式布局
 - 备案信息可通过配置显示/隐藏
 
@@ -90,8 +89,8 @@ git checkout traditional  # 繁体版
 ### 配置说明
 
 - 备案信息：编辑 `lib/config.ts`，`showBeian` 控制是否显示备案
-- 导航链接：编辑 `components/navigation-links.tsx`
-- 座右铭与文案：编辑 `components/hero-section.tsx`、`components/motto-section.tsx`
+- 导航链接、入口顺序和图形名称在 `lib/home-links.ts` 中配置
+- 座右铭与文案在 `components/hero-section.tsx` 中编辑
 
 ### 目录结构
 
@@ -101,15 +100,18 @@ git checkout traditional  # 繁体版
 │   ├── layout.tsx           # 页面布局（字体 / lang / metadata）
 │   └── page.tsx             # 首页
 ├── components/
-│   ├── home-shell.tsx       # 滚动驱动粒子形态切换
-│   ├── cosmos-field.tsx     # 粒子宇宙（WebGL：大爆炸 → 吸积盘 → 行星）
+│   ├── home-shell.tsx       # 页面结构
+│   ├── orbit.tsx            # 字符环和滚动转场
+│   ├── code-field.tsx       # 字符图案和分区过渡
 │   ├── site-header.tsx      # 顶部栏
-│   ├── hero-section.tsx     # 首屏
-│   ├── motto-section.tsx    # 座右铭
-│   ├── navigation-links.tsx # 导航链接
+│   ├── hero-section.tsx     # 首屏、座右铭和链接目录
+│   ├── feature-sections.tsx # 站点入口
 │   ├── footer.tsx           # 页脚（备案）
-│   └── reveal.tsx           # 滚动淡入容器
+│   └── rolling-text.tsx     # 悬停文字
 ├── lib/
+│   ├── ascii.ts             # 字形缓存和动画循环
+│   ├── symbols.ts           # 图形绘制
+│   ├── home-links.ts        # 链接数据
 │   └── config.ts            # 站点配置
 └── public/                  # 静态资源
 ```
@@ -118,7 +120,7 @@ git checkout traditional  # 繁体版
 
 ## 繁體中文
 
-一個簡約高級風格的個人主頁，基於 Next.js 構建，捲動驅動粒子形態變換。
+`codex/ascii-portfolio` 基於 Next.js 構建，使用 Canvas 2D 繪製 ASCII 動效。頁面佈局和捲動效果參考 [The Content Architecture](https://www.contentarchitecture.dev/)。
 
 本倉庫透過分支維護兩個語言版本，除字體、文案與頁尾備案資訊外完全一致：
 
@@ -129,10 +131,10 @@ git checkout traditional  # 繁体版
 
 ### 功能特點
 
-- 純色簡約設計，深色襯線美學
-- 捲動驅動的粒子形態變換（無限迴廊 / 墨環 / 點陣地球）
-- 自建像素光柵器渲染數萬粒子，自適應畫質
-- 游標光暈效果、按鈕懸停微互動
+- 首屏字元環支援長按和釋放，向下捲動會從圓心展開座右銘和連結目錄
+- 七個網站入口各有對應的字元圖形，點擊字元區域可觸發波紋
+- 系統開啟減少動態效果後，頁面使用靜態畫面和普通捲動佈局
+- 游標擾動字元、按鈕懸停時逐字翻動
 - 響應式佈局
 - 備案資訊可透過設定顯示/隱藏
 
@@ -202,8 +204,8 @@ git checkout traditional  # 繁體版
 ### 設定說明
 
 - 備案資訊：編輯 `lib/config.ts`，`showBeian` 控制是否顯示備案
-- 導覽連結：編輯 `components/navigation-links.tsx`
-- 座右銘與文案：編輯 `components/hero-section.tsx`、`components/motto-section.tsx`
+- 導覽連結、入口順序和圖形名稱在 `lib/home-links.ts` 中設定
+- 座右銘與文案在 `components/hero-section.tsx` 中編輯
 
 ### 目錄結構
 
@@ -213,15 +215,18 @@ git checkout traditional  # 繁體版
 │   ├── layout.tsx           # 頁面佈局（字體 / lang / metadata）
 │   └── page.tsx             # 首頁
 ├── components/
-│   ├── home-shell.tsx       # 捲動驅動粒子形態切換
-│   ├── cosmos-field.tsx     # 粒子宇宙（WebGL：大爆炸 → 吸積盤 → 行星）
+│   ├── home-shell.tsx       # 頁面結構
+│   ├── orbit.tsx            # 字元環和捲動轉場
+│   ├── code-field.tsx       # 字元圖案和分區過渡
 │   ├── site-header.tsx      # 頂部欄
-│   ├── hero-section.tsx     # 首屏
-│   ├── motto-section.tsx    # 座右銘
-│   ├── navigation-links.tsx # 導覽連結
+│   ├── hero-section.tsx     # 首屏、座右銘和連結目錄
+│   ├── feature-sections.tsx # 網站入口
 │   ├── footer.tsx           # 頁尾（備案）
-│   └── reveal.tsx           # 捲動淡入容器
+│   └── rolling-text.tsx     # 懸停文字
 ├── lib/
+│   ├── ascii.ts             # 字形快取和動畫迴圈
+│   ├── symbols.ts           # 圖形繪製
+│   ├── home-links.ts        # 連結資料
 │   └── config.ts            # 站點設定
 └── public/                  # 靜態資源
 ```
