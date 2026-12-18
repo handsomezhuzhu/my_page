@@ -90,7 +90,7 @@ export function CodeEdge({ to = "enter" }: { to?: Edge }) {
           lightInk: "#232323",
           darkInk: "#f0ede6",
           tokens: to === "paper"
-            ? ["SIMON ZHU", "WWW.ZZH6.COM", "WWW.9Q.HK", "CODE & WORDS", "EST. 2025", "EMAIL", "BACK TO TOP"]
+            ? ["SIMON ZHU", "WWW.ZZH6.COM", "WWW.ZHUZIHAN.COM", "CODE & WORDS", "EST. 2025", "EMAIL", "BACK TO TOP"]
             : seamTokens,
           time: t,
           seed,

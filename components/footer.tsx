@@ -38,8 +38,8 @@ export function Footer() {
                 <RollingText>www.zzh6.com</RollingText>
               </a>
               <span className="footer-sep" aria-hidden="true">｜</span>
-              <a href="https://www.9q.hk" target="_blank" rel="noopener noreferrer">
-                <RollingText>www.9q.hk</RollingText>
+              <a href="https://www.zhuzihan.com" target="_blank" rel="noopener noreferrer">
+                <RollingText>www.zhuzihan.com</RollingText>
               </a>
             </div>
           </nav>
