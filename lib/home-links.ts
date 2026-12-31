@@ -6,7 +6,7 @@ export const homeLinks = [
   },
   {
     id: "blog", name: "Blog", label: "技术博客", shape: "book",
-    action: "阅读博客", href: "https://zhuzihan.com",
+    action: "阅读博客", href: "https://blog.zhuzihan.com",
   },
   {
     id: "rank", name: "Rank", label: "LLM 排行榜", shape: "podium",
